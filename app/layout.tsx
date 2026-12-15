@@ -11,6 +11,8 @@ import '@/styles/redesign/dj-home.css';
 import '@/styles/redesign/question-bank.css';
 import '@/styles/redesign/study.css';
 import '@/styles/redesign/next-glue.css';
+import { Suspense } from 'react';
+import NavProgress from '@/components/NavProgress';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { getJobCategoriesSafe } from '@/lib/api';
@@ -55,6 +57,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="bn" className={`${sans.variable} ${serif.variable} antialiased`}>
       <body className="flex min-h-screen flex-col">
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         <Header categories={categories} />
         <main id="main" className="grow">
           {children}

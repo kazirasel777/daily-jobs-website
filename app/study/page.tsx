@@ -1,7 +1,8 @@
 // File: app/study/page.tsx
 // স্টাডি জোন — নিজের মতো পরীক্ষা (বিষয়, অধ্যায়, সময়, নেগেটিভ মার্কিং), দ্রুত পরীক্ষা, বিগত প্রশ্নপত্র,
 // মডেল টেস্ট, লাইভ পরীক্ষা ও ফলাফল। নকশা design-wrap/study.html হুবহু; লগইন শুধু Google দিয়ে।
-// SEO: ইনডেক্সযোগ্য, WebApplication + ItemList (বিষয়ভিত্তিক প্রশ্নের পাতা) + BreadcrumbList।
+// SEO: ইনডেক্সযোগ্য, WebPage + ItemList (বিষয়ভিত্তিক প্রশ্নের পাতা) + BreadcrumbList।
+// (WebApplication নয়: Google সেটাকে "সফটওয়্যার অ্যাপ" ধরে রেটিং চায়, না থাকলে Search Console-এ ত্রুটি দেখায়।)
 import type { Metadata } from 'next';
 import StudyZone from '@/components/study/StudyZone';
 import { getStudySubjects } from '@/lib/api';
@@ -29,14 +30,13 @@ export default async function StudyPage() {
     breadcrumbSchema([{ name: 'স্টাডি জোন', path: '/study' }]),
     {
       '@context': 'https://schema.org',
-      '@type': 'WebApplication',
+      '@type': 'WebPage',
       name: `স্টাডি জোন — ${SITE.name}`,
       url: absoluteUrl('/study'),
-      applicationCategory: 'EducationalApplication',
-      operatingSystem: 'Any',
       inLanguage: 'bn',
       isAccessibleForFree: true,
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'BDT' },
+      learningResourceType: 'Practice test',
+      isPartOf: { '@type': 'WebSite', name: SITE.name, url: absoluteUrl('/') },
       description: 'চাকরির নিয়োগ পরীক্ষার জন্য বিষয়ভিত্তিক অনলাইন MCQ পরীক্ষা, মডেল টেস্ট ও ফলাফল।',
     },
     {

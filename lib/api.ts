@@ -383,7 +383,8 @@ export async function getStudySubjects(): Promise<Subject[]> {
 }
 
 export async function getStudyCollections(): Promise<QuestionCollection[]> {
-  const res = await apiFetch<SingleResponse<QuestionCollection[]>>('/study/collections', REVALIDATE.study);
+  // include=sets: অ্যাডমিনে "সেট" হিসেবে তোলা প্রশ্নপত্রও (বিভাগ, সাল, তারিখসহ)। পুরোনো API প্যারামিটারটি উপেক্ষা করে।
+  const res = await apiFetch<SingleResponse<QuestionCollection[]>>('/study/collections?include=sets', REVALIDATE.study);
   return res?.data ?? [];
 }
 

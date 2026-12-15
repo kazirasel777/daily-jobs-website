@@ -741,3 +741,45 @@ test('Sitemap pagination guard: throws explicit error when last_page exceeds 100
 });
 
 
+
+// ---------------------------------------------------------------------------
+// SEO-05: notice type pages, paginated subject pages, admin exam categories
+// ---------------------------------------------------------------------------
+import { buildSitemapData } from '../lib/sitemap-builder.ts';
+
+test('Sitemap: notice type pages appear only when that type has notices; subject pages 2..N; admin exam category', () => {
+  const urls = (notices, extra = {}) =>
+    buildSitemapData({
+      jobs: [],
+      categories: [],
+      notices,
+      studyData: {
+        subjects: [{ slug: 'bangla', question_count: 45 }],
+        collections: [{ slug: 'p1', name: 'Paper', type: 'exam_set', question_count: 30, exam_category: { slug: 'govt-other' } }],
+        questionTotal: 45,
+        affairsTotal: 0,
+        affairsLatestDate: null,
+      },
+      ...extra,
+    }).map((e) => e.url.replace('https://dailyjobs.bd', ''));
+
+  const withKind = urls([
+    { id: 1, slug: '1-a', type: 'result', kind: null, indexable: true, published_at: '2026-12-01T00:00:00Z', updated_at: null },
+    { id: 2, slug: '2-b', type: 'notice', kind: 'viva', indexable: false, published_at: '2026-12-02T00:00:00Z', updated_at: null },
+  ]);
+  assert.ok(withKind.includes('/notices/results'));
+  assert.ok(withKind.includes('/notices/viva'));
+  assert.ok(!withKind.includes('/notices/admit-card'), 'empty type stays out');
+  assert.ok(!withKind.includes('/notices/2-b'), 'non-indexable detail stays out');
+
+  // older API without kind: only the results page
+  const oldApi = urls([{ id: 3, slug: '3-c', type: 'notice', indexable: true, published_at: null, updated_at: null }]);
+  assert.ok(!oldApi.some((u) => /^\/notices\/(results|exam-schedule|admit-card|viva|general)$/.test(u)));
+
+  const all = urls([]);
+  assert.ok(all.includes('/question-bank/subject/bangla'));
+  assert.ok(all.includes('/question-bank/subject/bangla?page=2'));
+  assert.ok(all.includes('/question-bank/subject/bangla?page=3'));
+  assert.ok(!all.includes('/question-bank/subject/bangla?page=4'), '45 questions / 20 per page = 3 pages');
+  assert.ok(all.includes('/question-bank/exam/other'), 'admin category govt-other maps to the website group "other"');
+});

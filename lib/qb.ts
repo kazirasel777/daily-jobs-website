@@ -32,16 +32,15 @@ export const GROUP_DEFS: [string, string, RegExp?][] = [
 
 export const GROUP_KEYS = GROUP_DEFS.map((d) => d[0]);
 
+/** অ্যাডমিনের প্রশ্নব্যাংক-ক্যাটাগরির slug → ওয়েবসাইটের বিভাগ (QuestionCategorySeeder) */
+const CATEGORY_ALIASES: Record<string, string> = { 'govt-other': 'other', 'primary-teacher': 'primary', 'teacher-registration': 'ntrca' };
+
 export function paperCategory(p: Paper): string {
   if (p.type === 'model_test') return 'model';
   if (p.type === 'practice') return 'practice';
-  return (
-    p.exam_category?.slug ||
-    p.category?.slug ||
-    p.category_slug ||
-    GROUP_DEFS.find((d) => d[2]?.test(`${p.name} ${p.slug}`))?.[0] ||
-    'other'
-  );
+  const slug = p.exam_category?.slug || p.category?.slug || p.category_slug;
+  if (slug) return CATEGORY_ALIASES[slug] ?? slug;
+  return GROUP_DEFS.find((d) => d[2]?.test(`${p.name} ${p.slug}`))?.[0] || 'other';
 }
 
 export const enDigits = (v: unknown) => String(v ?? '').replace(/[০-৯]/g, (n) => String('০১২৩৪৫৬৭৮৯'.indexOf(n)));
@@ -60,11 +59,16 @@ export function groupPapers(items: Paper[]): PaperGroup[] {
   const groups = new Map<string, PaperGroup>();
   for (const p of items) {
     const key = paperCategory(p);
-    const title = p.exam_category?.name || p.category?.name || GROUP_DEFS.find((d) => d[0] === key)?.[1] || key;
+    // পরিচিত বিভাগে ওয়েবসাইটের নাম (একই তাকে একই শিরোনাম), নতুন বিভাগে অ্যাডমিনের নাম
+    const title = GROUP_DEFS.find((d) => d[0] === key)?.[1] || p.exam_category?.name || p.category?.name || key;
     if (!groups.has(key)) groups.set(key, { key, title, papers: [], questionCount: 0 });
     groups.get(key)!.papers.push(p);
   }
-  const rank = (key: string) => GROUP_DEFS.findIndex((d) => d[0] === key);
+  // অ্যাডমিনে নতুন যোগ করা বিভাগ "অন্যান্য নিয়োগ"-এর জায়গায় বসে (আগে নয়)
+  const rank = (key: string) => {
+    const i = GROUP_DEFS.findIndex((d) => d[0] === key);
+    return i >= 0 ? i : GROUP_DEFS.findIndex((d) => d[0] === 'other') - 0.5;
+  };
   return [...groups.values()]
     .sort((a, b) => rank(a.key) - rank(b.key))
     .map((g) => {

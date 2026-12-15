@@ -56,6 +56,8 @@ export interface SitemapNoticeItem {
   id: number;
   slug: string;
   type: NoticeType;
+  /** নোটিশের ধরন (exam_schedule, admit_card, viva, general); ফলাফলে null। পুরোনো API-তে নেই। */
+  kind?: string | null;
   indexable: boolean;
   published_at: string | null;
   updated_at: string | null;

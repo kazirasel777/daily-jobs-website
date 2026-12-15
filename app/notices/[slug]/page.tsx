@@ -11,6 +11,7 @@ import Breadcrumbs from '@/components/Breadcrumbs';
 import Icon from '@/components/Icon';
 import HomeIcon from '@/components/home/HomeIcons';
 import NoticeCard, { NoticeStateChip } from '@/components/notices/NoticeCard';
+import { noticeFilterHref } from '@/components/notices/NoticeBoard';
 import { getNoticeDetail, getNotices } from '@/lib/api';
 import { formatDateBn, isHttpUrl } from '@/lib/format';
 import {
@@ -166,7 +167,7 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
         <Breadcrumbs
           items={[
             { name: 'নোটিশ ও ফলাফল', path: '/notices' },
-            { name: filter.label, path: `/notices?filter=${filter.key}` },
+            { name: filter.label, path: noticeFilterHref(1, filter.key) },
             { name: notice.title, path: canonical },
           ]}
         />
@@ -176,7 +177,7 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
         <div className="detail-body">
           <header className="detail-hero">
             <div className="nx-labels">
-              <Link href={`/notices?filter=${filter.key}`} className="nx-chip">
+              <Link href={noticeFilterHref(1, filter.key)} className="nx-chip">
                 {notice.kind_label}
               </Link>
               <NoticeStateChip notice={notice} />
@@ -406,7 +407,7 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
             </p>
           </section>
 
-          <Link className="back-link" href={`/notices?filter=${filter.key}`}>
+          <Link className="back-link" href={noticeFilterHref(1, filter.key)}>
             ← সব {filter.label}
           </Link>
         </aside>
@@ -416,7 +417,7 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
         <section className="related-block" aria-labelledby="related-heading">
           <div className="related-title">
             <h2 id="related-heading">আরও {filter.label}</h2>
-            <Link href={`/notices?filter=${filter.key}`}>সব দেখুন →</Link>
+            <Link href={noticeFilterHref(1, filter.key)}>সব দেখুন →</Link>
           </div>
           <ol className="nx-grid" style={{ marginTop: '14px' }}>
             {related.map((r) => (

@@ -16,7 +16,10 @@ export const SITEMAP_REVALIDATE_SECONDS = 900;
 export const MAX_STALE_AGE_MS = 24 * 60 * 60 * 1000;
 
 /** lib/qb.ts-এর GROUP_DEFS-এর মতো (এই ফাইল আলাদা করে টেস্ট হয়, তাই এখানে আলাদা): প্রকাশিত প্রশ্নপত্রের বিভাগ। */
-function examGroupKeys(collections: Array<{ slug: string; question_count: number; name?: string; type?: string }>): string[] {
+function examGroupKeys(
+  collections: Array<{ slug: string; question_count: number; name?: string; type?: string; exam_category?: { slug: string } | null }>,
+): string[] {
+  const aliases: Record<string, string> = { 'govt-other': 'other', 'primary-teacher': 'primary', 'teacher-registration': 'ntrca' };
   const defs: [string, RegExp][] = [
     ['bcs', /বিসিএস|বি\.? সি\.? এস|bcs/i],
     ['primary', /প্রাথমিক|primary/i],
@@ -26,17 +29,24 @@ function examGroupKeys(collections: Array<{ slug: string; question_count: number
   const keys = new Set<string>();
   for (const c of collections) {
     if (c.question_count <= 0 || ['practice', 'model_test'].includes(c.type ?? '')) continue;
-    keys.add(defs.find(([, re]) => re.test(`${c.name ?? ''} ${c.slug}`))?.[0] ?? 'other');
+    const slug = c.exam_category?.slug;
+    keys.add(slug ? (aliases[slug] ?? slug) : (defs.find(([, re]) => re.test(`${c.name ?? ''} ${c.slug}`))?.[0] ?? 'other'));
   }
   return [...keys];
 }
+
+/** components/qb/QbQuestionsPage-এর QB_PAGE_SIZE (এই ফাইল আলাদা করে টেস্ট হয়, তাই এখানে আলাদা)। */
+const QB_PAGE_SIZE = 20;
 
 /** Threshold below which study questions, subjects, and collections remain unindexed. */
 export const MIN_INDEXABLE_QUESTIONS = 10;
 
 export interface StudySitemapData {
   subjects: Array<Pick<Subject, 'slug' | 'question_count'>>;
-  collections: Array<Pick<QuestionCollection, 'slug' | 'question_count'> & Partial<Pick<QuestionCollection, 'name' | 'type'>>>;
+  collections: Array<
+    Pick<QuestionCollection, 'slug' | 'question_count'> &
+      Partial<Pick<QuestionCollection, 'name' | 'type'>> & { exam_category?: { slug: string } | null }
+  >;
   questionTotal: number;
   affairsTotal: number;
   affairsLatestDate: string | null;
@@ -172,7 +182,12 @@ export function buildSitemapData({
     }
     studyData.subjects
       .filter((s) => s.question_count >= MIN_INDEXABLE_QUESTIONS)
-      .forEach((s) => entries.push({ url: toUrl(`/question-bank/subject/${s.slug}`) }));
+      .forEach((s) => {
+        entries.push({ url: toUrl(`/question-bank/subject/${s.slug}`) });
+        // পরের পাতাগুলোও আলাদা প্রশ্নের, self-canonical ও ইনডেক্সযোগ্য (প্রতি পাতায় QB_PAGE_SIZE প্রশ্ন)
+        const pages = Math.min(Math.ceil(s.question_count / QB_PAGE_SIZE), 50);
+        for (let p = 2; p <= pages; p++) entries.push({ url: toUrl(`/question-bank/subject/${s.slug}?page=${p}`) });
+      });
     studyData.collections
       .filter((c) => c.question_count >= MIN_INDEXABLE_QUESTIONS)
       .forEach((c) => entries.push({ url: toUrl(`/question-bank/set/${c.slug}`) }));
@@ -196,6 +211,21 @@ export function buildSitemapData({
   const noticeRows = notices ?? [];
   const newestNotice = latest(noticeRows.map((n) => validDate(n.updated_at) ?? validDate(n.published_at)));
   entries.push({ url: toUrl('/notices'), ...(newestNotice ? { lastModified: newestNotice } : {}) });
+  // ধরনভিত্তিক তালিকা (/notices/results …): সেই ধরনের অন্তত একটি নোটিশ থাকলে, শেষ পরিবর্তন = সেই ধরনের নতুনতম।
+  // পুরোনো API (kind নেই) হলে শুধু ফলাফলের পাতা — বাকিগুলো /notices থেকে লিংকে পাওয়া যায়।
+  const typePages: [string, (n: SitemapNoticeItem) => boolean][] = [
+    ['/notices/results', (n) => n.type === 'result'],
+    ['/notices/exam-schedule', (n) => n.kind === 'exam_schedule'],
+    ['/notices/admit-card', (n) => n.kind === 'admit_card'],
+    ['/notices/viva', (n) => n.kind === 'viva'],
+    ['/notices/general', (n) => n.kind === 'general'],
+  ];
+  for (const [path, match] of typePages) {
+    const rows = noticeRows.filter(match);
+    if (rows.length === 0) continue;
+    const newest = latest(rows.map((n) => validDate(n.updated_at) ?? validDate(n.published_at)));
+    entries.push({ url: toUrl(path), ...(newest ? { lastModified: newest } : {}) });
+  }
   for (const n of noticeRows) {
     if (!n.indexable) continue;
     const modified = validDate(n.updated_at) ?? validDate(n.published_at);
