@@ -192,7 +192,50 @@ function Illustration({ q }: { q: Question }) {
 }
 
 /** একটি প্রশ্নের কার্ড। সঠিক উত্তর HTML-এ থাকে (SEO), "উত্তর দেখুন" চালু করলে দেখা যায়। */
-export function QuestionCardView({ q, id, no, info }: { q: Question; id: number; no: number; info: string }) {
+type Named = string | { name?: string | null; slug?: string | null } | null | undefined;
+const nameOf = (v: Named) => (typeof v === 'object' ? v?.name ?? '' : v ?? '');
+
+/** প্রস্তাবিত API ঘর: প্রশ্নের বিষয় › অধ্যায় › টপিক (না থাকলে fallback লেখা)। */
+export function questionLabel(q: Question, fallback: string): string {
+  const x = q as Question & { subject?: Named; chapter?: Named; topic?: Named };
+  return [nameOf(x.subject), nameOf(x.chapter), nameOf(x.topic)].filter(Boolean).join(' › ') || fallback;
+}
+
+/** design-wrap origin(): প্রশ্নটি আর কোন কোন প্রশ্নপত্রে এসেছে (প্রস্তাবিত API ঘর `sources`)। */
+function QuestionSources({ q, currentSet }: { q: Question; currentSet?: string }) {
+  type Src = { slug?: string; paper_slug?: string; collection_slug?: string; name?: string; paper_name?: string; collection_name?: string; year?: number; paper_question_no?: number; question_no?: number; exam_type?: string };
+  const list = ((q as Question & { sources?: Src[] }).sources ?? []).filter(
+    (s) => !currentSet || (s.paper_slug || s.slug || s.collection_slug) !== currentSet,
+  );
+  if (!list.length) return null;
+  return (
+    <details className="qb-sources">
+      <summary>
+        <QbIco k="layers" />
+        {currentSet ? 'আরও ' : ''}
+        {toBnNumber(list.length)} জায়গায় এসেছে
+        <QbIco k="down" />
+      </summary>
+      {list.map((s, i) => {
+        const slug = s.paper_slug || s.slug || s.collection_slug;
+        const num = s.paper_question_no || s.question_no;
+        const text = [s.exam_type, s.paper_name || s.name || s.collection_name, s.year && toBnDigits(s.year), num && `প্রশ্ন ${toBnDigits(num)}`]
+          .filter(Boolean)
+          .join(' · ');
+        return slug ? (
+          <Link key={i} href={setHref(slug)}>
+            {text}
+            <QbIco k="arrow" />
+          </Link>
+        ) : (
+          <p key={i}>{text}</p>
+        );
+      })}
+    </details>
+  );
+}
+
+export function QuestionCardView({ q, id, no, info, currentSet }: { q: Question; id: number; no: number; info: string; currentSet?: string }) {
   return (
     <article className="qb-card home-panel" id={`q-${id}`} tabIndex={-1}>
       <div className="qb-meta">
@@ -231,6 +274,7 @@ export function QuestionCardView({ q, id, no, info }: { q: Question; id: number;
             <div>{q.explanation}</div>
           </details>
         )}
+        <QuestionSources q={q} currentSet={currentSet} />
       </div>
     </article>
   );

@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import Pagination from '@/components/Pagination';
 import QbClient from '@/components/qb/QbClient';
-import { QbCategories, QbIntro, QuestionCardView, examHref, setHref } from '@/components/qb/QbParts';
+import { QbCategories, QbIntro, QuestionCardView, examHref, questionLabel, setHref } from '@/components/qb/QbParts';
 import { QbIco } from '@/components/redesign/Ico';
 import { toBnDigits, toBnNumber } from '@/lib/format';
 import { jsonLd } from '@/lib/seo';
@@ -51,7 +51,7 @@ export default function QbQuestionsPage({ paper, groups, subjects, subject, topi
   const topicName = subject?.topics?.find((t) => Number(t.id) === topic)?.name;
   const filterTitle = [set && subject?.name, topicName].filter(Boolean).join(' › ');
   const sub = [filterTitle, paper?.year && toBnDigits(paper.year), `${toBnNumber(total)}টি প্রশ্ন`].filter(Boolean).join(' · ');
-  const info = (q: Question) => subject?.name || (q.origin === 'past_exam' ? 'বিগত পরীক্ষার প্রশ্ন' : 'অনুশীলন');
+  const info = (q: Question) => questionLabel(q, subject?.name || (q.origin === 'past_exam' ? 'বিগত পরীক্ষার প্রশ্ন' : 'অনুশীলন'));
   const lastPage = Math.max(1, Math.ceil(total / size));
 
   // subjectLinks()
@@ -166,7 +166,7 @@ export default function QbQuestionsPage({ paper, groups, subjects, subject, topi
           </div>
           <div id="qb-cards" className="qb-stack">
             {questions.length ? (
-              questions.map((q, i) => <QuestionCardView key={q.id} q={q} id={indexOf(i)} no={no(q, i)} info={info(q)} />)
+              questions.map((q, i) => <QuestionCardView key={q.id} q={q} id={indexOf(i)} no={no(q, i)} info={info(q)} currentSet={set} />)
             ) : (
               <div className="home-panel qb-message">
                 এই বাছাইয়ে কোনো প্রশ্ন পাওয়া যায়নি। <Link href={set ? setHref(set) : url({})}>সব প্রশ্ন দেখুন</Link>

@@ -25,6 +25,8 @@ if (process.env.API_BASE_URL) {
 }
 
 const nextConfig: NextConfig = {
+  // একই ফোল্ডার থেকে দ্বিতীয় লোকাল সার্ভার (যেমন নমুনা-ডেটার তুলনা) চালাতে আলাদা build ফোল্ডার
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
   images: {
     remotePatterns: allowedPatterns,

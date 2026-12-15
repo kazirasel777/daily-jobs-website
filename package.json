@@ -7,7 +7,8 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/contract.test.mjs"
+    "test": "node --test tests/contract.test.mjs",
+    "dev:sample": "node scripts/sample-api.mjs & NEXT_DIST_DIR=.next-sample API_BASE_URL=http://127.0.0.1:5099 next dev -p 3102"
   },
   "dependencies": {
     "@next/third-parties": "^16.2.4",

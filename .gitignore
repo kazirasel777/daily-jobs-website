@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# দ্বিতীয় লোকাল সার্ভারের build ফোল্ডার (npm run dev:sample)
+/.next-sample/
+/.next-compare/
