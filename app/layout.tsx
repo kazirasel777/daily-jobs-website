@@ -5,6 +5,12 @@ import { GoogleAnalytics } from '@next/third-parties/google';
 import './globals.css';
 import '@/components/home/home.css';
 import '@/components/notices/notices.css';
+// নতুন ডিজাইন (design-wrap থেকে হুবহু): পুরোনো CSS-এর পরে লোড হয়, তাই এগুলোই জেতে — design-wrap-এ যেমন site.css-এর পরে।
+import '@/styles/redesign/custom.css';
+import '@/styles/redesign/dj-home.css';
+import '@/styles/redesign/question-bank.css';
+import '@/styles/redesign/study.css';
+import '@/styles/redesign/next-glue.css';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { getJobCategoriesSafe } from '@/lib/api';

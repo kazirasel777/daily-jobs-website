@@ -183,6 +183,8 @@ export interface Question {
   stimulus: QuestionStimulus | null;
   correct_option?: string;
   explanation?: string | null;
+  /** মূল প্রশ্নপত্রের প্রশ্ন নম্বর (প্রস্তাবিত API ঘর; পুরোনো API-তে নেই)। */
+  paper_question_no?: number | null;
 }
 
 export interface CurrentAffair {

@@ -1,0 +1,60 @@
+// File: app/study/page.tsx
+// স্টাডি জোন — নিজের মতো পরীক্ষা (বিষয়, অধ্যায়, সময়, নেগেটিভ মার্কিং), দ্রুত পরীক্ষা, বিগত প্রশ্নপত্র,
+// মডেল টেস্ট, লাইভ পরীক্ষা ও ফলাফল। নকশা design-wrap/study.html হুবহু; লগইন শুধু Google দিয়ে।
+// SEO: ইনডেক্সযোগ্য, WebApplication + ItemList (বিষয়ভিত্তিক প্রশ্নের পাতা) + BreadcrumbList।
+import type { Metadata } from 'next';
+import StudyZone from '@/components/study/StudyZone';
+import { getStudySubjects } from '@/lib/api';
+import { availableSubjects } from '@/lib/qb';
+import { breadcrumbSchema, jsonLd, pageMetadata } from '@/lib/seo';
+import { SITE, absoluteUrl } from '@/lib/site';
+
+export const metadata: Metadata = {
+  ...pageMetadata({
+    title: 'স্টাডি জোন: অনলাইন MCQ পরীক্ষা ও মডেল টেস্ট — বিসিএস, ব্যাংক, শিক্ষক নিয়োগ',
+    description:
+      'বিষয় ও অধ্যায় বেছে নিজের মতো অনলাইন MCQ পরীক্ষা দিন — টাইমার, নেগেটিভ মার্কিং, সাথে সাথে ফলাফল ও ব্যাখ্যা। বিসিএস প্রিলিমিনারি, ব্যাংক ও প্রাথমিক শিক্ষক নিয়োগের মডেল টেস্ট ও বিগত প্রশ্নপত্র, বিনামূল্যে।',
+    path: '/study',
+  }),
+  keywords: ['অনলাইন পরীক্ষা', 'মডেল টেস্ট', 'বিসিএস মডেল টেস্ট', 'MCQ পরীক্ষা', 'চাকরির প্রস্তুতি', 'ব্যাংক জব প্রস্তুতি', 'free online exam BD'],
+};
+
+const INITIAL = `<div class="home-intro sz-intro"><div><h1>স্টাডি জোন</h1>
+  <p class="sub">নিজের মতো পরীক্ষা সাজিয়ে প্রস্তুতি যাচাই করুন</p></div></div>
+  <p class="qb-message" role="status">স্টাডি জোন খুলছে…</p>`;
+
+export default async function StudyPage() {
+  const subjects = availableSubjects(await getStudySubjects().catch(() => []));
+  const structured = [
+    breadcrumbSchema([{ name: 'স্টাডি জোন', path: '/study' }]),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: `স্টাডি জোন — ${SITE.name}`,
+      url: absoluteUrl('/study'),
+      applicationCategory: 'EducationalApplication',
+      operatingSystem: 'Any',
+      inLanguage: 'bn',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'BDT' },
+      description: 'চাকরির নিয়োগ পরীক্ষার জন্য বিষয়ভিত্তিক অনলাইন MCQ পরীক্ষা, মডেল টেস্ট ও ফলাফল।',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'বিষয়ভিত্তিক প্রশ্ন',
+      itemListElement: subjects.map((s, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: s.name,
+        url: absoluteUrl(`/question-bank/subject/${s.slug}`),
+      })),
+    },
+  ];
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structured) }} />
+      <StudyZone initialHtml={INITIAL} />
+    </>
+  );
+}

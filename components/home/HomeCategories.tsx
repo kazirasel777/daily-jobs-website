@@ -1,10 +1,13 @@
 // File: components/home/HomeCategories.tsx
+// "বিভাগ অনুযায়ী দেখুন" — design-wrap home.js sidebar()-এর হুবহু গঠন।
+// সাধারণ ক্লিকে শুধু তালিকা বদলায় (client navigation); নতুন ট্যাব/মডিফায়ার ক্লিক ব্রাউজারের নিজের মতো কাজ করে।
 'use client';
 
 import { useState, useEffect, type MouseEvent } from 'react';
 import Link from 'next/link';
-import HomeIcon, { type HomeIconName } from './HomeIcons';
+import { Ico } from '@/components/redesign/Ico';
 import { useHomeListNav } from './HomeListNav';
+import { jobTone } from '@/lib/job-tone';
 import { toBnNumber } from '@/lib/format';
 import type { JobCategory } from '@/types/job';
 
@@ -15,24 +18,10 @@ interface HomeCategoriesProps {
   selectedCategory?: string;
 }
 
-function getCategoryIcon(slug: string): HomeIconName {
-  if (slug.includes('govt')) return 'building';
-  if (slug.includes('bank')) return 'bank';
-  if (slug.includes('private') || slug.includes('company')) return 'case';
-  if (slug.includes('ngo')) return 'heart';
-  return 'case';
-}
-
-export default function HomeCategories({
-  categories,
-  totalJobs,
-  categoryCounts,
-  selectedCategory,
-}: HomeCategoriesProps) {
+export default function HomeCategories({ categories, totalJobs, categoryCounts, selectedCategory }: HomeCategoriesProps) {
   const [isOpen, setIsOpen] = useState(true);
   const nav = useHomeListNav();
 
-  // সাধারণ ক্লিকে শুধু তালিকা বদলায় (client navigation); নতুন ট্যাব/মডিফায়ার ক্লিক ব্রাউজারের নিজের মতো কাজ করে।
   const switchTo = (href: string) => (e: MouseEvent<HTMLAnchorElement>) => {
     if (!nav || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -42,62 +31,39 @@ export default function HomeCategories({
 
   useEffect(() => {
     const mql = window.matchMedia('(max-width: 800px)');
-    const onChange = (e: MediaQueryListEvent | MediaQueryList) => {
-      setIsOpen(!e.matches);
-    };
+    const onChange = (e: MediaQueryListEvent | MediaQueryList) => setIsOpen(!e.matches);
     onChange(mql);
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);
   }, []);
 
-  return (
-    <details
-      className="home-categories home-panel"
-      id="category-panel"
-      open={isOpen}
-      onToggle={(e) => setIsOpen(e.currentTarget.open)}
+  const row = (key: string, href: string, title: string, symbol: string, amount: number | null | undefined, client = true) => (
+    <Link
+      key={key}
+      href={href}
+      scroll={client ? false : undefined}
+      onClick={client ? switchTo(href) : undefined}
+      data-category={key}
+      aria-current={(key === 'all' ? !selectedCategory : selectedCategory === key) ? 'page' : undefined}
     >
+      <Ico k={symbol} />
+      <span>{title}</span>
+      {amount === null ? null : <b>{amount === undefined ? '—' : toBnNumber(amount)}</b>}
+    </Link>
+  );
+
+  return (
+    <details className="home-panel dj-filter" open={isOpen} onToggle={(e) => setIsOpen(e.currentTarget.open)}>
       <summary>
-        <HomeIcon name="grid" />
-        বিভাগ অনুযায়ী দেখুন
-        <HomeIcon name="chevron" className="chevron" />
+        <Ico k="all" />
+        বিভাগ অনুযায়ী দেখুন
+        <Ico k="down" />
       </summary>
-      <div className="home-category-list">
-        <Link
-          href="/"
-          scroll={false}
-          onClick={switchTo('/')}
-          aria-current={!selectedCategory ? 'page' : undefined}
-          className={`home-category ${!selectedCategory ? 'active' : ''}`}
-        >
-          <HomeIcon name="grid" />
-          <span>সকল চাকরি</span>
-          <span className="count">{totalJobs !== null ? toBnNumber(totalJobs) : '—'}</span>
-        </Link>
-        {categories.map((c, i) => {
-          const count = categoryCounts[i];
-          const isSelected = selectedCategory === c.slug;
-          return (
-            <Link
-              key={c.slug}
-              href={`/category/${c.slug}`}
-              scroll={false}
-              onClick={switchTo(`/category/${c.slug}`)}
-              aria-current={isSelected ? 'page' : undefined}
-              className={`home-category ${isSelected ? 'active' : ''}`}
-            >
-              <HomeIcon name={getCategoryIcon(c.slug)} />
-              <span>{c.name}</span>
-              <span className="count">{count !== undefined ? toBnNumber(count) : '—'}</span>
-            </Link>
-          );
-        })}
-        {/* ক্যাটাগরি তালিকার শেষে ("অন্যান্য চাকরি"-র নিচে) একবার — পুরোনো বিজ্ঞপ্তির তালিকা */}
-        <Link href="/old-jobs" className="home-category">
-          <HomeIcon name="clock" />
-          <span>পুরোনো বিজ্ঞপ্তি</span>
-        </Link>
-      </div>
+      <nav aria-label="চাকরির বিভাগ">
+        {row('all', '/', 'সকল চাকরি', 'all', totalJobs ?? undefined)}
+        {categories.map((c, i) => row(c.slug, `/category/${c.slug}`, c.name, jobTone(c.slug), categoryCounts[i]))}
+        {row('old', '/old-jobs', 'পুরোনো বিজ্ঞপ্তি', 'old', null, false)}
+      </nav>
     </details>
   );
 }

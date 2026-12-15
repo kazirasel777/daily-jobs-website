@@ -1,56 +1,67 @@
 // File: app/question-bank/subject/[slug]/page.tsx
+// একটি বিষয়ের প্রশ্ন (অধ্যায়/টপিকে ছাঁকা যায়) — নতুন ডিজাইন। SEO: Quiz + BreadcrumbList; টপিক-দৃশ্য noindex।
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Breadcrumbs from '@/components/Breadcrumbs';
-import QuestionList from '@/components/QuestionList';
-import { getStudyQuestions, getStudySubjects } from '@/lib/api';
-import { parsePage, toBnDigits } from '@/lib/format';
-import { pagedPath } from '@/lib/site';
-import { pageMetadata } from '@/lib/seo';
-import { MIN_INDEXABLE_QUESTIONS, QUESTIONS_PER_PAGE } from '@/lib/study';
+import QbQuestionsPage, { QB_PAGE_SIZE } from '@/components/qb/QbQuestionsPage';
+import { getStudyQuestions } from '@/lib/api';
+import { parsePage, toBnDigits, toBnNumber } from '@/lib/format';
+import { getQbCatalog } from '@/lib/qb-data';
+import { breadcrumbSchema, pageMetadata } from '@/lib/seo';
+import { absoluteUrl, pagedPath } from '@/lib/site';
+import { MIN_INDEXABLE_QUESTIONS, quizSchema } from '@/lib/study';
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
-async function findSubject(slug: string) {
-  return (await getStudySubjects()).find((s) => s.slug === slug);
+function topicFrom(raw: string | string[] | undefined): number | undefined {
+  return typeof raw === 'string' && /^\d{1,9}$/.test(raw) ? Number(raw) : undefined;
 }
 
 export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: SearchParams }): Promise<Metadata> {
   const { slug } = await params;
-  const page = parsePage((await searchParams).page);
-  const subject = await findSubject(slug);
+  const sp = await searchParams;
+  const page = parsePage(sp.page);
+  const topic = topicFrom(sp.topic);
+  const { allSubjects } = await getQbCatalog();
+  const subject = allSubjects.find((s) => s.slug === slug);
   if (!subject) return { title: 'বিষয় পাওয়া যায়নি' };
+  const topicName = subject.topics?.find((t) => t.id === topic)?.name;
   return pageMetadata({
-    title: `${subject.name}: চাকরি পরীক্ষার প্রশ্ন ও উত্তর${page > 1 ? ` — পৃষ্ঠা ${toBnDigits(page)}` : ''}`,
-    description: `${subject.name} বিষয়ের প্রকাশিত বহুনির্বাচনী প্রশ্ন, সঠিক উত্তর ও ব্যাখ্যা — চাকরি পরীক্ষার প্রস্তুতির জন্য।`,
+    title: `${topicName ? `${topicName} — ` : ''}${subject.name}: চাকরি পরীক্ষার MCQ প্রশ্ন ও উত্তর${page > 1 ? ` — পৃষ্ঠা ${toBnDigits(page)}` : ''}`,
+    description: `${subject.name} বিষয়ের ${toBnNumber(subject.question_count)}টি বহুনির্বাচনী প্রশ্ন, সঠিক উত্তর ও ব্যাখ্যা — বিসিএস, ব্যাংক ও শিক্ষক নিয়োগ পরীক্ষার প্রস্তুতির জন্য, অধ্যায়ভিত্তিক।`,
     path: pagedPath(`/question-bank/subject/${subject.slug}`, page),
-    index: subject.question_count >= MIN_INDEXABLE_QUESTIONS,
+    index: !topic && subject.question_count >= MIN_INDEXABLE_QUESTIONS,
   });
 }
 
 export default async function SubjectPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { slug } = await params;
-  const page = parsePage((await searchParams).page);
-  const subject = await findSubject(slug);
+  const sp = await searchParams;
+  const page = parsePage(sp.page);
+  const topic = topicFrom(sp.topic);
+  const { groups, subjects, allSubjects } = await getQbCatalog();
+  const subject = allSubjects.find((s) => s.slug === slug);
   if (!subject) notFound();
 
-  const questions = await getStudyQuestions({ subject: subject.slug, page, per_page: QUESTIONS_PER_PAGE });
-  if (page > 1 && page > questions.meta.last_page) notFound();
-  const basePath = `/question-bank/subject/${subject.slug}`;
+  const result = await getStudyQuestions({ subject: subject.slug, topic_id: topic, page, per_page: QB_PAGE_SIZE });
+  if (page > 1 && page > result.meta.last_page) notFound();
+  const path = `/question-bank/subject/${subject.slug}`;
+  const structured = [
+    breadcrumbSchema([
+      { name: 'প্রশ্নব্যাংক', path: '/question-bank' },
+      { name: subject.name, path },
+    ]),
+    quizSchema({ name: `${subject.name} — প্রশ্ন ও উত্তর`, url: absoluteUrl(pagedPath(path, page)), about: subject.name, questions: result.data }),
+  ].filter(Boolean);
 
   return (
-    <>
-      <section className="border-b border-line bg-surface">
-        <div className="container-page py-7 sm:py-9">
-          <Breadcrumbs items={[{ name: 'প্রশ্নব্যাংক', path: '/question-bank' }, { name: subject.name, path: basePath }]} />
-          <p className="eyebrow mt-4">বিষয়ভিত্তিক প্রশ্ন</p>
-          <h1 className="mt-1 font-serif text-[1.75rem] font-bold text-ink sm:text-4xl">{subject.name}</h1>
-        </div>
-      </section>
-      <div className="container-page max-w-4xl pt-8">
-        <QuestionList result={questions} hrefFor={(p) => pagedPath(basePath, p)} />
-      </div>
-    </>
+    <QbQuestionsPage
+      groups={groups}
+      subjects={subjects.some((s) => s.slug === subject.slug) ? subjects : [...subjects, subject]}
+      subject={subject}
+      topic={topic}
+      result={result}
+      structured={structured}
+    />
   );
 }

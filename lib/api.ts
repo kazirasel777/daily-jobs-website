@@ -430,3 +430,40 @@ export async function getCurrentAffairs(params: GetCurrentAffairsParams = {}): P
   if (!res) return emptyPage(page, perPage);
   return { ...res, meta: { ...res.meta, per_page: res.meta.per_page ?? perPage } };
 }
+
+// -------------------------------------------------------------
+// Live / model exams (taking one needs login)
+// -------------------------------------------------------------
+export interface LiveExamSummary {
+  id: number;
+  name: string;
+  starts_at: string;
+  ends_at: string;
+  duration_minutes: number;
+  question_count: number;
+  negative_marking: boolean;
+  negative_mark_value: number | null;
+  allow_late_join: boolean;
+  state: 'scheduled' | 'live' | 'finished' | 'result_published';
+}
+
+/** An older API or an outage simply hides the exam schedule. */
+export async function getLiveExamsSafe(): Promise<LiveExamSummary[]> {
+  try {
+    const res = await apiFetch<SingleResponse<LiveExamSummary[]>>('/exams', 60);
+    return res?.data ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/** Every question of a subject or collection (all pages, 50 at a time). */
+export async function getAllStudyQuestions(params: { subject?: string; collection?: string; topic_id?: number }): Promise<Question[]> {
+  const first = await getStudyQuestions({ ...params, page: 1, per_page: 50 });
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, Math.min(first.meta.last_page, 40) - 1) }, (_, i) =>
+      getStudyQuestions({ ...params, page: i + 2, per_page: 50 }).then((r) => r.data),
+    ),
+  );
+  return [...first.data, ...rest.flat()];
+}

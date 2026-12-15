@@ -11,8 +11,11 @@ export default function HomeHeader() {
   const pathname = usePathname();
   const [query, setQuery] = useState('');
 
+  const isNotices = pathname?.startsWith('/notices');
   const isQuestionBank = pathname?.startsWith('/question-bank');
-  const isJobs = !isQuestionBank && (pathname === '/' || pathname?.startsWith('/job') || pathname?.startsWith('/category') || pathname?.startsWith('/search'));
+  const isStudy = pathname?.startsWith('/study');
+  const isJobs = !isNotices && !isQuestionBank && !isStudy;
+  const cls = (on: boolean | undefined) => (on ? 'active' : undefined);
 
   return (
     <header className="home-header">
@@ -35,20 +38,17 @@ export default function HomeHeader() {
         </Link>
 
         <nav className="home-nav" aria-label="প্রধান মেনু">
-          <Link href="/#jobs-heading" className={isJobs ? 'active' : ''}>
-            চাকরির বিজ্ঞপ্তি
-          </Link>
-          <Link href="/notices">নোটিশ ও ফলাফল</Link>
-          <Link href="/question-bank" className={isQuestionBank ? 'active' : ''}>
-            প্রশ্নব্যাংক
-          </Link>
+          <Link href="/" className={cls(isJobs)}>চাকরির বিজ্ঞপ্তি</Link>
+          <Link href="/notices" className={cls(isNotices)}>নোটিশ ও ফলাফল</Link>
+          <Link href="/question-bank" className={cls(isQuestionBank)}>প্রশ্নব্যাংক</Link>
+          <Link href="/study" className={cls(isStudy)}>স্টাডি জোন</Link>
         </nav>
 
         <nav className="home-mobile-nav" aria-label="দ্রুত মেনু">
-          <Link href="/notices">নোটিশ</Link>
-          <Link href="/question-bank" className={isQuestionBank ? 'active' : ''}>
-            প্রশ্নব্যাংক
-          </Link>
+          <Link href="/" className={cls(isJobs)}>চাকরি</Link>
+          <Link href="/notices" className={cls(isNotices)}>নোটিশ</Link>
+          <Link href="/question-bank" className={cls(isQuestionBank)}>প্রশ্নব্যাংক</Link>
+          <Link href="/study" className={cls(isStudy)}>স্টাডি</Link>
         </nav>
 
         <form className="home-search" role="search" action="/search" method="get">

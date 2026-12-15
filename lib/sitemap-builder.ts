@@ -15,12 +15,28 @@ export const SITEMAP_REVALIDATE_SECONDS = 900;
  */
 export const MAX_STALE_AGE_MS = 24 * 60 * 60 * 1000;
 
+/** lib/qb.ts-এর GROUP_DEFS-এর মতো (এই ফাইল আলাদা করে টেস্ট হয়, তাই এখানে আলাদা): প্রকাশিত প্রশ্নপত্রের বিভাগ। */
+function examGroupKeys(collections: Array<{ slug: string; question_count: number; name?: string; type?: string }>): string[] {
+  const defs: [string, RegExp][] = [
+    ['bcs', /বিসিএস|বি\.? সি\.? এস|bcs/i],
+    ['primary', /প্রাথমিক|primary/i],
+    ['bank', /ব্যাংক|bank|bscs/i],
+    ['ntrca', /নিবন্ধন|এনটিআরসিএ|ntrca/i],
+  ];
+  const keys = new Set<string>();
+  for (const c of collections) {
+    if (c.question_count <= 0 || ['practice', 'model_test'].includes(c.type ?? '')) continue;
+    keys.add(defs.find(([, re]) => re.test(`${c.name ?? ''} ${c.slug}`))?.[0] ?? 'other');
+  }
+  return [...keys];
+}
+
 /** Threshold below which study questions, subjects, and collections remain unindexed. */
 export const MIN_INDEXABLE_QUESTIONS = 10;
 
 export interface StudySitemapData {
   subjects: Array<Pick<Subject, 'slug' | 'question_count'>>;
-  collections: Array<Pick<QuestionCollection, 'slug' | 'question_count'>>;
+  collections: Array<Pick<QuestionCollection, 'slug' | 'question_count'> & Partial<Pick<QuestionCollection, 'name' | 'type'>>>;
   questionTotal: number;
   affairsTotal: number;
   affairsLatestDate: string | null;
@@ -160,6 +176,12 @@ export function buildSitemapData({
     studyData.collections
       .filter((c) => c.question_count >= MIN_INDEXABLE_QUESTIONS)
       .forEach((c) => entries.push({ url: toUrl(`/question-bank/set/${c.slug}`) }));
+    // পরীক্ষার বিভাগ (বিসিএস, ব্যাংক…) — অন্তত একটি প্রকাশিত প্রশ্নপত্র থাকলে
+    examGroupKeys(studyData.collections).forEach((key) => entries.push({ url: toUrl(`/question-bank/exam/${key}`) }));
+    // স্টাডি জোন (অনলাইন পরীক্ষা)
+    if (studyData.questionTotal >= MIN_INDEXABLE_QUESTIONS) {
+      entries.push({ url: toUrl('/study') });
+    }
 
     if (studyData.affairsTotal >= MIN_INDEXABLE_QUESTIONS) {
       entries.push({
