@@ -7,6 +7,7 @@ import HomeCategories from '@/components/home/HomeCategories';
 import HomeNotices from '@/components/home/HomeNotices';
 import HomeSideNotices from '@/components/home/HomeSideNotices';
 import HomeStudy from '@/components/home/HomeStudy';
+import { HomeListNavProvider, HomeListRegion } from '@/components/home/HomeListNav';
 import { formatDateBn, toBnDigits, toBnNumber } from '@/lib/format';
 import { jobPath, pagedPath } from '@/lib/site';
 import { jsonLd, siteSchema } from '@/lib/seo';
@@ -15,9 +16,10 @@ import type { PublicNotice } from '@/types/notice';
 
 interface HomeViewProps {
   categories: JobCategory[];
-  totalJobs: number;
+  totalJobs: number | null;
   categoryCounts: number[];
-  jobsRes: PaginatedResponse<JobListItem>;
+  /** `null` when the job API could not be reached (shown in the list area only). */
+  jobsRes: PaginatedResponse<JobListItem> | null;
   page: number;
   selectedCategory?: JobCategory;
   closingSoon?: { job: JobListItem; days: number }[];
@@ -36,15 +38,18 @@ export default function HomeView({
   isSiteSchemaNeeded = false,
   notices = [],
 }: HomeViewProps) {
+  const listError = jobsRes === null;
+  const meta = jobsRes?.meta ?? { current_page: page, last_page: 1, per_page: 12, total: 0 };
+  const jobs = jobsRes?.data ?? [];
   const basePath = selectedCategory ? `/category/${selectedCategory.slug}` : '/';
 
   const headingText = selectedCategory
     ? page === 1
       ? `${selectedCategory.name} বিজ্ঞপ্তি`
-      : `${selectedCategory.name} বিজ্ঞপ্তি — পৃষ্ঠা ${toBnDigits(page)} / ${toBnDigits(jobsRes.meta.last_page)}`
+      : `${selectedCategory.name} বিজ্ঞপ্তি — পৃষ্ঠা ${toBnDigits(page)} / ${toBnDigits(meta.last_page)}`
     : page === 1
     ? 'সর্বশেষ বিজ্ঞপ্তি'
-    : `সর্বশেষ চাকরির বিজ্ঞপ্তি — পৃষ্ঠা ${toBnDigits(page)} / ${toBnDigits(jobsRes.meta.last_page)}`;
+    : `সর্বশেষ চাকরির বিজ্ঞপ্তি — পৃষ্ঠা ${toBnDigits(page)} / ${toBnDigits(meta.last_page)}`;
 
   return (
     <div className="home-page">
@@ -76,6 +81,7 @@ export default function HomeView({
           </div>
         </div>
 
+        <HomeListNavProvider>
         <div className="home-page-grid">
           <aside className="home-sidebar" aria-label="চাকরির বিভাগ ও প্রস্তুতি">
             <HomeCategories
@@ -121,11 +127,12 @@ export default function HomeView({
 
           <div className="home-main" id="jobs-main">
             <section aria-labelledby="jobs-heading">
+              <HomeListRegion>
               <div className="home-section-bar">
                 <div className="home-section-heading">
                   <h2 id="jobs-heading">{headingText}</h2>
                   <span className="home-result-count" id="result-count" aria-live="polite">
-                    {toBnNumber(jobsRes.meta.total)}টি
+                    {listError ? '—' : `${toBnNumber(meta.total)}টি`}
                   </span>
                 </div>
                 <label className="home-sr" htmlFor="sort">
@@ -137,9 +144,14 @@ export default function HomeView({
                 </select>
               </div>
 
-              {jobsRes.data.length > 0 ? (
+              {listError ? (
+                <div className="home-empty home-list-error" role="alert">
+                  <strong>বিজ্ঞপ্তির তালিকা এই মুহূর্তে লোড করা যায়নি।</strong>
+                  <p>সার্ভারের সাথে সংযোগে সমস্যা হচ্ছে। কিছুক্ষণ পর পাতাটি আবার খুলুন।</p>
+                </div>
+              ) : jobs.length > 0 ? (
                 <div className="home-job-list" id="jobs">
-                  {jobsRes.data.map((job: JobListItem) => (
+                  {jobs.map((job: JobListItem) => (
                     <HomeJobCard key={job.id} job={job} />
                   ))}
                 </div>
@@ -154,7 +166,7 @@ export default function HomeView({
               )}
 
               <div className="home-more-area">
-                {page < jobsRes.meta.last_page && (
+                {page < meta.last_page && (
                   <Link href={pagedPath(basePath, page + 1)} className="home-more">
                     আরও বিজ্ঞপ্তি দেখুন
                     <HomeIcon name="chevron" />
@@ -164,9 +176,10 @@ export default function HomeView({
 
               <Pagination
                 currentPage={page}
-                lastPage={jobsRes.meta.last_page}
+                lastPage={meta.last_page}
                 hrefFor={(p) => pagedPath(basePath, p)}
               />
+              </HomeListRegion>
             </section>
 
             {closingSoon && closingSoon.length > 0 && (
@@ -197,6 +210,7 @@ export default function HomeView({
             <HomeStudy />
           </div>
         </div>
+        </HomeListNavProvider>
       </div>
     </div>
   );

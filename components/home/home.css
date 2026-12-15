@@ -2307,3 +2307,60 @@
     padding: 12px 0;
   }
 }
+
+/* WEB-CATEGORY-03: সাইডবারের নোটিশের লম্বা এক-লাইনের লেখা যেন কলাম চওড়া না করে (horizontal overflow) */
+.home-sidebar {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* WEB-CATEGORY-03: বিভাগ বদলানোর সময় শুধু তালিকার অংশে লোডিং */
+.home-list-region {
+  transition: opacity 0.15s ease;
+}
+.home-list-region.is-pending {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.home-list-error p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+/* WEB-CATEGORY-03: compact desktop footer (same content, less vertical space) */
+@media (min-width: 701px) {
+  .premium-footer {
+    margin-top: 40px;
+  }
+  .footer-promise {
+    padding: 14px 0 12px;
+  }
+  .footer-promise p {
+    font-size: 20px;
+    line-height: 1.3;
+    margin-top: 1px;
+  }
+  .footer-columns {
+    padding: 16px 0 12px;
+    row-gap: 14px;
+  }
+  .footer-about p {
+    margin: 6px 0;
+    line-height: 1.55;
+  }
+  .footer-columns nav h3 {
+    margin-bottom: 5px;
+  }
+  .footer-columns nav a {
+    margin: 3px 0;
+    line-height: 1.55;
+  }
+  .footer-trust {
+    padding: 6px 12px;
+  }
+  .footer-trust p {
+    line-height: 1.5;
+  }
+  .premium-bottom {
+    padding: 10px 0;
+  }
+}

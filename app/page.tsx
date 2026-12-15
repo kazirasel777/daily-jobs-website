@@ -4,14 +4,13 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import HomeView from '@/components/home/HomeView';
 import '@/components/home/home.css';
 
-import { getJobCategories, getJobs, getLatestNoticesSafe } from '@/lib/api';
-import { daysUntil, parsePage, toBnDigits } from '@/lib/format';
+import { getJobCategories } from '@/lib/api';
+import { getCategoryCounts, getHomeExtras, getJobListSafe } from '@/lib/home-data';
+import { parsePage, toBnDigits } from '@/lib/format';
 import { SITE, pagedPath } from '@/lib/site';
 import { pageMetadata } from '@/lib/seo';
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
-
-const PER_PAGE = 12;
 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const page = parsePage((await searchParams).page);
@@ -43,41 +42,28 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   }
 
   const page = parsePage(params.page);
-
-  const [jobsRes, categories] = await Promise.all([
-    getJobs({ page, per_page: PER_PAGE }),
-    getJobCategories(),
-  ]);
-
-  if (page > 1 && page > jobsRes.meta.last_page) notFound();
-
   const isFirstPage = page === 1;
 
-  // Front-page extras are only fetched for page 1.
-  const [closingSource, categoryCounts, notices] = isFirstPage
-    ? await Promise.all([
-        getJobs({ page: 1, per_page: 50 }),
-        Promise.all(categories.map((c) => getJobs({ category: c.slug, per_page: 1 }).then((r) => r.meta.total))),
-        getLatestNoticesSafe(5),
-      ])
-    : [null, [] as number[], []];
+  const [jobsRes, categories] = await Promise.all([getJobListSafe({ page }), getJobCategories()]);
 
-  const closingAll = (closingSource?.data ?? [])
-    .map((job) => ({ job, days: daysUntil(job.deadline) }))
-    .filter((x): x is { job: typeof x.job; days: number } => x.days !== null && x.days >= 0 && x.days <= 3)
-    .sort((a, b) => a.days - b.days);
-  const closingSoon = closingAll.slice(0, 3);
+  if (jobsRes && page > 1 && page > jobsRes.meta.last_page) notFound();
+
+  // Front-page extras are only fetched for page 1.
+  const [{ totalJobs, categoryCounts }, extras] = await Promise.all([
+    getCategoryCounts(categories),
+    isFirstPage ? getHomeExtras() : Promise.resolve({ closingSoon: [], notices: [] }),
+  ]);
 
   return (
     <HomeView
       categories={categories}
-      totalJobs={jobsRes.meta.total}
+      totalJobs={totalJobs}
       categoryCounts={categoryCounts}
       jobsRes={jobsRes}
       page={page}
-      closingSoon={closingSoon}
+      closingSoon={extras.closingSoon}
       isSiteSchemaNeeded={isFirstPage}
-      notices={notices}
+      notices={extras.notices}
     />
   );
 }

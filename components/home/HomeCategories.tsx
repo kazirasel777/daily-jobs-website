@@ -1,15 +1,16 @@
 // File: components/home/HomeCategories.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type MouseEvent } from 'react';
 import Link from 'next/link';
 import HomeIcon, { type HomeIconName } from './HomeIcons';
+import { useHomeListNav } from './HomeListNav';
 import { toBnNumber } from '@/lib/format';
 import type { JobCategory } from '@/types/job';
 
 interface HomeCategoriesProps {
   categories: JobCategory[];
-  totalJobs: number;
+  totalJobs: number | null;
   categoryCounts: number[];
   selectedCategory?: string;
 }
@@ -29,6 +30,15 @@ export default function HomeCategories({
   selectedCategory,
 }: HomeCategoriesProps) {
   const [isOpen, setIsOpen] = useState(true);
+  const nav = useHomeListNav();
+
+  // সাধারণ ক্লিকে শুধু তালিকা বদলায় (client navigation); নতুন ট্যাব/মডিফায়ার ক্লিক ব্রাউজারের নিজের মতো কাজ করে।
+  const switchTo = (href: string) => (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!nav || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (window.matchMedia('(max-width: 800px)').matches) setIsOpen(false);
+    nav.go(href);
+  };
 
   useEffect(() => {
     const mql = window.matchMedia('(max-width: 800px)');
@@ -56,11 +66,13 @@ export default function HomeCategories({
         <Link
           href="/"
           scroll={false}
+          onClick={switchTo('/')}
+          aria-current={!selectedCategory ? 'page' : undefined}
           className={`home-category ${!selectedCategory ? 'active' : ''}`}
         >
           <HomeIcon name="grid" />
           <span>সকল চাকরি</span>
-          <span className="count">{toBnNumber(totalJobs)}</span>
+          <span className="count">{totalJobs !== null ? toBnNumber(totalJobs) : '—'}</span>
         </Link>
         {categories.map((c, i) => {
           const count = categoryCounts[i];
@@ -70,6 +82,8 @@ export default function HomeCategories({
               key={c.slug}
               href={`/category/${c.slug}`}
               scroll={false}
+              onClick={switchTo(`/category/${c.slug}`)}
+              aria-current={isSelected ? 'page' : undefined}
               className={`home-category ${isSelected ? 'active' : ''}`}
             >
               <HomeIcon name={getCategoryIcon(c.slug)} />

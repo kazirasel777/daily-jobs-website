@@ -13,7 +13,7 @@ export default function Footer({ categories = [] }: { categories?: JobCategory[]
         <div className="footer-promise">
           <span className="footer-kicker">আপনার পরের সুযোগের ঠিকানা</span>
           <p>
-            সঠিক তথ্য থেকে <strong>সঠিক সিদ্ধান্ত।</strong>
+            সঠিক তথ্য থেকে{' '}<strong>সঠিক সিদ্ধান্ত।</strong>
           </p>
           <div className="footer-process">
             <span>০১ <b>চাকরি খুঁজুন</b></span>
@@ -34,7 +34,7 @@ export default function Footer({ categories = [] }: { categories?: JobCategory[]
               />
             </Link>
             <p>
-              চাকরির বিজ্ঞপ্তি ও প্রস্তুতি—একটি ঠিকানায়। মূল সূত্রের তথ্য নির্ভরযোগ্যভাবে পৌঁছে দেওয়াই আমাদের লক্ষ্য।
+              চাকরির বিজ্ঞপ্তি ও প্রস্তুতি—একটি ঠিকানায়, মূল সূত্র থেকে।
             </p>
             <a className="footer-mail" href={`mailto:${SITE.email}`}>
               {SITE.email} ↗

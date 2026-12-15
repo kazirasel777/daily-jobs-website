@@ -2,7 +2,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import HomeView from '@/components/home/HomeView';
-import { getJobCategories, getJobs } from '@/lib/api';
+import { getJobCategories } from '@/lib/api';
+import { getCategoryCounts, getHomeExtras, getJobListSafe } from '@/lib/home-data';
 import { parsePage, toBnDigits } from '@/lib/format';
 import { pagedPath } from '@/lib/site';
 import { pageMetadata } from '@/lib/seo';
@@ -10,8 +11,6 @@ import type { JobCategory } from '@/types/job';
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
-
-const PER_PAGE = 12;
 
 /** Short reader-facing introductions for the categories that exist in the admin panel. */
 const INTROS: Record<string, string> = {
@@ -37,9 +36,11 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   const pageSuffix = page > 1 ? ` — পৃষ্ঠা ${toBnDigits(page)}` : '';
   const intro = INTROS[category.slug] ?? `${category.name} বিভাগের নিয়োগ বিজ্ঞপ্তি।`;
   // An empty category is still useful to visitors but has nothing worth indexing.
-  const { meta } = await getJobs({ category: category.slug, page, per_page: PER_PAGE });
+  // An API outage must not turn the whole page into the error screen: the list area shows the error,
+  // and the page stays out of the index until the list loads again.
+  const list = await getJobListSafe({ category: category.slug, page });
   return pageMetadata({
-    index: meta.total > 0,
+    index: (list?.meta.total ?? 0) > 0,
     title: `${category.name}: নিয়োগ বিজ্ঞপ্তি${pageSuffix}`,
     description: `${intro} প্রতিটি বিজ্ঞপ্তিতে আবেদনের শেষ তারিখ, পদসংখ্যা, কর্মস্থল ও আবেদনের নিয়ম দেখুন।`,
     path: pagedPath(`/category/${category.slug}`, page),
@@ -54,22 +55,24 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   const category = categories.find((c) => c.slug === slug);
   if (!category) notFound();
 
-  const [jobsRes, allJobsRes, categoryCounts] = await Promise.all([
-    getJobs({ category: category.slug, page, per_page: PER_PAGE }),
-    getJobs({ page: 1, per_page: 1 }), // Site-wide total active jobs for sidebar
-    Promise.all(categories.map((c) => getJobs({ category: c.slug, per_page: 1 }).then((r) => r.meta.total))),
+  const [jobsRes, { totalJobs, categoryCounts }, extras] = await Promise.all([
+    getJobListSafe({ category: category.slug, page }),
+    getCategoryCounts(categories),
+    page === 1 ? getHomeExtras() : Promise.resolve({ closingSoon: [], notices: [] }),
   ]);
 
-  if (page > 1 && page > jobsRes.meta.last_page) notFound();
+  if (jobsRes && page > 1 && page > jobsRes.meta.last_page) notFound();
 
   return (
     <HomeView
       categories={categories}
-      totalJobs={allJobsRes.meta.total}
+      totalJobs={totalJobs}
       categoryCounts={categoryCounts}
       jobsRes={jobsRes}
       page={page}
       selectedCategory={category}
+      closingSoon={extras.closingSoon}
+      notices={extras.notices}
     />
   );
 }
