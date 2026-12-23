@@ -1,0 +1,28 @@
+1:"$Sreact.fragment"
+2:I[8500,["8500","static/chunks/8500-f4d7bfbe7500f274.js","9877","static/chunks/app/privacy/page-ac2d9668f31129cd.js"],""]
+3:I[484,[],"OutletBoundary"]
+4:"$Sreact.suspense"
+8:I[484,[],"ViewportBoundary"]
+9:I[484,[],"MetadataBoundary"]
+7:X
+13:X
+13:C
+0:{"buildId":"DI-4YDseixwmLbXHKDcVD","data":[{"rsc":["$","$1","c",{"children":[[["$","section",null,{"className":"border-b border-line bg-surface","children":["$","div",null,{"className":"container-page max-w-3xl py-7 sm:py-9","children":[[["$","script",null,{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"প্রথম পাতা\",\"item\":\"https://dailyjobs.bd/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"গোপনীয়তা নীতি\",\"item\":\"https://dailyjobs.bd/privacy\"}]}"}}],["$","nav",null,{"aria-label":"অবস্থান","className":"text-sm text-muted","children":["$","ol",null,{"className":"flex flex-wrap items-center gap-1","children":[["$","li","/",{"className":"flex min-w-0 items-center gap-1","children":[false,["$","$L2",null,{"href":"/","className":"hover:text-brand-700 hover:underline","children":"প্রথম পাতা"}]]}],["$","li","/privacy",{"className":"flex min-w-0 items-center gap-1","children":[["$","svg",null,{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":1.8,"strokeLinecap":"round","strokeLinejoin":"round","className":"h-3.5 w-3.5 shrink-0 opacity-60","aria-hidden":"true","focusable":"false","children":["$","path",null,{"d":"M9 6l6 6-6 6"}]}],["$","span",null,{"aria-current":"page","className":"line-clamp-1 text-ink-soft","children":"গোপনীয়তা নীতি"}]]}]]}]}]],["$","h1",null,{"className":"mt-4 font-serif text-[1.75rem] font-bold text-ink sm:text-4xl","children":"গোপনীয়তা নীতি"}]]}]}],["$","div",null,{"className":"container-page max-w-3xl pt-8","children":["$","div",null,{"className":"prose-bn","children":[["$","p",null,{"children":["এই পাতায় দৈনিক চাকরি ওয়েবসাইট (","DailyJobs.bd",") কী তথ্য ব্যবহার করে তা বলা হয়েছে।"]}],["$","h2",null,{"children":"অ্যাকাউন্ট ও ব্যক্তিগত তথ্য"}],["$","p",null,{"children":"এই ওয়েবসাইটে কোনো অ্যাকাউন্ট খুলতে বা লগইন করতে হয় না, এবং আমরা কোনো আবেদন, সিভি বা ফর্মের মাধ্যমে ব্যক্তিগত তথ্য সংগ্রহ করি না।"}],["$","h2",null,{"children":"পাঠসংখ্যা গণনা"}],["$","p",null,{"children":"কোনো বিজ্ঞপ্তি কতবার পড়া হয়েছে তা গোনার জন্য আপনার ব্রাউজারের সেশন স্টোরেজে একটি এলোমেলো শনাক্তকারী রাখা হয়, যা ব্রাউজার বন্ধ করলে মুছে যায়। এটি আপনার নাম, ফোন বা ইমেইলের সঙ্গে যুক্ত নয়, এবং একই সেশনে একই বিজ্ঞপ্তি বারবার গোনা এড়াতে ব্যবহার হয়।"}],false,["$","h2",null,{"children":"বাইরের লিংক"}],["$","p",null,{"children":"আবেদনের লিংক ও মূল বিজ্ঞপ্তির লিংক নিয়োগকারী বা অন্য প্রতিষ্ঠানের সাইটে নিয়ে যায়; সেসব সাইটের গোপনীয়তা নীতি তাদের নিজস্ব।"}],["$","h2",null,{"children":"যোগাযোগ"}],["$","p",null,{"children":["এই নীতি নিয়ে প্রশ্ন থাকলে ",["$","a",null,{"href":"mailto:info@dailyjobs.bd","children":"info@dailyjobs.bd"}]," ঠিকানায় লিখুন।"]}]]}]}]],null,["$","$L3",null,{"children":["$","$4",null,{"name":"Next.MetadataOutlet","children":"$@5"}]}]]}],"isPartial":"$@6","staleTime":"$7","varyParams":null},{"rsc":["$","$1","h",{"children":[null,["$","$L8",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#00634f"}]]}],["$","div",null,{"hidden":true,"children":["$","$L9",null,{"children":["$","$4",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"গোপনীয়তা নীতি | দৈনিক চাকরি"}],["$","meta","1",{"name":"description","content":"দৈনিক চাকরি ওয়েবসাইট কী তথ্য ব্যবহার করে এবং কী করে না।"}],["$","meta","2",{"name":"application-name","content":"দৈনিক চাকরি"}],["$","link","3",{"rel":"manifest","href":"/manifest.webmanifest"}],["$","link","4",{"rel":"canonical","href":"https://dailyjobs.bd/privacy"}],["$","meta","5",{"name":"format-detection","content":"telephone=no, address=no, email=no"}],["$","meta","6",{"property":"og:title","content":"গোপনীয়তা নীতি | দৈনিক চাকরি"}],["$","meta","7",{"property":"og:description","content":"দৈনিক চাকরি ওয়েবসাইট কী তথ্য ব্যবহার করে এবং কী করে না।"}],["$","meta","8",{"property":"og:url","content":"https://dailyjobs.bd/privacy"}],["$","meta","9",{"property":"og:site_name","content":"দৈনিক চাকরি"}],["$","meta","10",{"property":"og:locale","content":"bn_BD"}],["$","meta","11",{"property":"og:type","content":"website"}],["$","meta","12",{"name":"twitter:card","content":"summary"}],["$","meta","13",{"name":"twitter:title","content":"গোপনীয়তা নীতি | দৈনিক চাকরি"}],"$La","$Lb","$Lc","$Ld","$Le"]}]}]}],"$Lf"]}],"isPartial":"$@10","staleTime":"$7","varyParams":null},{"rsc":"$L11","isPartial":"$@12","staleTime":"$7","varyParams":"$13"}],"isUpgradeableISRFallback":false,"a":"$@14","rootVaryParams":null,"needsRuntimeRequest":"$@15"}
+16:I[6869,[],"IconMark"]
+17:I[7121,[],""]
+18:I[4581,[],""]
+5:null
+a:["$","meta","14",{"name":"twitter:description","content":"দৈনিক চাকরি ওয়েবসাইট কী তথ্য ব্যবহার করে এবং কী করে না।"}]
+b:["$","link","15",{"rel":"icon","href":"/favicon.ico?84f477424624ecbd","type":"image/x-icon","sizes":"16x16"}]
+c:["$","link","16",{"rel":"icon","href":"/icon.svg?cbc9bdb16385c7f0","type":"image/svg+xml","sizes":"any"}]
+d:["$","link","17",{"rel":"apple-touch-icon","href":"/apple-icon.png?f146f75a1920d487","type":"image/png","sizes":"180x180"}]
+e:["$","$L16","18",{}]
+f:["$","meta",null,{"name":"next-size-adjust","content":""}]
+11:["$","$1","c",{"children":[null,["$","$L17",null,{"parallelRouterKey":"children","template":["$","$L18",null,{}]}]]}]
+15:true
+7:300
+7:C
+14:0
+10:"$undefined"
+12:"$undefined"
+6:"$undefined"

@@ -1,0 +1,1 @@
+self.__NEXT_FONT_MANIFEST='{"pages":{},"app":{"/private/var/folders/8j/slbft5pn0075yyvvl1hjmjl00000gn/T/tmp.jS6UhjknD0/src/app/layout":["static/media/dca28f109021a694-s.p.woff2","static/media/deb0a8988b10e311-s.p.woff2","static/media/aaeab2556cf1c8a5-s.p.woff2","static/media/a3a053d5ba3eaf5e-s.p.woff2"]},"appUsingSizeAdjust":true,"pagesUsingSizeAdjust":false}';

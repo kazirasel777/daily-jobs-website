@@ -1,0 +1,1 @@
+globalThis.__RSC_MANIFEST=(globalThis.__RSC_MANIFEST||{});globalThis.__RSC_MANIFEST["/robots.txt/route"]={"moduleLoading":{"prefix":"/_next/"},"ssrModuleMapping":{},"edgeSSRModuleMapping":{},"clientModules":{},"entryCSSFiles":{"/private/var/folders/8j/slbft5pn0075yyvvl1hjmjl00000gn/T/tmp.jS6UhjknD0/src/app/robots.txt/route":[]},"rscModuleMapping":{},"edgeRscModuleMapping":{}};
