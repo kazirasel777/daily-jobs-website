@@ -1,4 +1,0 @@
-/* File: styles/redesign/next-glue.css
-   Next.js-এ design-wrap-এর <main class="grow dj"> সমান করতে: .dj এখানে <main>-এর ভেতরের div,
-   তাই ছোট পাতায় নিচের ফাঁকা অংশও একই রঙের থাকে। */
-#main:has(> .dj) { background: #f7f8f4; }
