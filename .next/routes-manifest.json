@@ -14,6 +14,108 @@
       "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
     },
     {
+      "source": "/category/govt",
+      "destination": "/category/govt_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/govt(?:/)?$"
+    },
+    {
+      "source": "/category/govt_job",
+      "destination": "/category/govt_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/govt_job(?:/)?$"
+    },
+    {
+      "source": "/category/govt-jobs",
+      "destination": "/category/govt_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/govt-jobs(?:/)?$"
+    },
+    {
+      "source": "/category/private",
+      "destination": "/category/private_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/private(?:/)?$"
+    },
+    {
+      "source": "/category/private_job",
+      "destination": "/category/private_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/private_job(?:/)?$"
+    },
+    {
+      "source": "/category/private-jobs",
+      "destination": "/category/private_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/private-jobs(?:/)?$"
+    },
+    {
+      "source": "/category/bank",
+      "destination": "/category/bank_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/bank(?:/)?$"
+    },
+    {
+      "source": "/category/bank_job",
+      "destination": "/category/bank_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/bank_job(?:/)?$"
+    },
+    {
+      "source": "/category/bank-jobs",
+      "destination": "/category/bank_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/bank-jobs(?:/)?$"
+    },
+    {
+      "source": "/category/defence",
+      "destination": "/category/defense_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/defence(?:/)?$"
+    },
+    {
+      "source": "/category/defence_jobs",
+      "destination": "/category/defense_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/defence_jobs(?:/)?$"
+    },
+    {
+      "source": "/category/defense",
+      "destination": "/category/defense_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/defense(?:/)?$"
+    },
+    {
+      "source": "/category/defense-jobs",
+      "destination": "/category/defense_jobs",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/defense-jobs(?:/)?$"
+    },
+    {
+      "source": "/category/ngo",
+      "destination": "/category/ngo_education",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/ngo(?:/)?$"
+    },
+    {
+      "source": "/category/ngo_jobs",
+      "destination": "/category/ngo_education",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/ngo_jobs(?:/)?$"
+    },
+    {
+      "source": "/category/education_jobs",
+      "destination": "/category/ngo_education",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/education_jobs(?:/)?$"
+    },
+    {
+      "source": "/category/ngo-education",
+      "destination": "/category/ngo_education",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/category/ngo-education(?:/)?$"
+    },
+    {
       "source": "/:path*",
       "has": [
         {
