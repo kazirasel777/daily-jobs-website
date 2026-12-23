@@ -11,13 +11,13 @@ type Key = 'bcs' | 'bank' | 'teacher' | 'recent';
 const PREPARATION: Record<Key, [string, [string, string][]]> = {
   bcs: ['বিসিএস', [
     ['বিসিএস প্রিলিমিনারি', '/question-bank/exam/bcs'],
-    ['বাংলা ভাষা ও সাহিত্য', '/study?subject=bangla-language-and-literature'],
-    ['মানসিক দক্ষতা', '/study?subject=mental-ability'],
+    ['বাংলা ভাষা ও সাহিত্য', '/question-bank/subject/bangla-language-and-literature'],
+    ['মানসিক দক্ষতা', '/question-bank/subject/mental-ability'],
   ]],
   bank: ['ব্যাংক', [
-    ['ব্যাংক নিয়োগের প্রশ্নপত্র', '/question-bank/exam/bank'],
-    ['গণিত', '/study?subject=mathematical-reasoning'],
-    ['ইংরেজি', '/study?subject=english-language-and-literature'],
+    ['গণিত', '/question-bank/subject/mathematical-reasoning'],
+    ['ইংরেজি', '/question-bank/subject/english-language-and-literature'],
+    ['নিজের মতো পরীক্ষা দিন', '/study'],
   ]],
   teacher: ['শিক্ষক নিয়োগ', [
     ['প্রাথমিক সহকারী শিক্ষক', '/question-bank/exam/primary'],
@@ -57,14 +57,17 @@ export default function HomeStudy() {
             ))}
           </div>
         </div>
-        <div className="home-study-sets" aria-live="polite">
-          {PREPARATION[active][1].map(([title, href]) => (
-            <Link key={href} className="home-study-item" href={href}>
-              <strong>{title}</strong>
-              <Ico k="arrow" />
-            </Link>
-          ))}
-        </div>
+        {/* সব ট্যাবের লিংক HTML-এ থাকে (সার্চ ইঞ্জিন সব পাতা খুঁজে পায়); দেখা যায় শুধু বাছা ট্যাব। */}
+        {(Object.keys(PREPARATION) as Key[]).map((key) => (
+          <div key={key} className="home-study-sets" hidden={key !== active} style={key === active ? undefined : { display: 'none' }}>
+            {PREPARATION[key][1].map(([title, href]) => (
+              <Link key={href} className="home-study-item" href={href}>
+                <strong>{title}</strong>
+                <Ico k="arrow" />
+              </Link>
+            ))}
+          </div>
+        ))}
       </div>
     </section>
   );

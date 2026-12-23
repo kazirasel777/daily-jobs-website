@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Ico, QbIco } from '@/components/redesign/Ico';
-import { PaperCards, examHref } from '@/components/qb/QbParts';
+import { PaperCards, SubjectCards, examHref } from '@/components/qb/QbParts';
 import { toBnNumber } from '@/lib/format';
 import { enDigits, type PaperGroup } from '@/lib/qb';
 import type { Subject } from '@/types/job';
@@ -54,8 +54,8 @@ export default function QbCatalog({
             );
           })}
         </div>
-        {/* প্রশ্নপত্র প্রকাশের আগ পর্যন্ত বিষয়ভিত্তিক প্রশ্নের পাতাগুলোই প্রবেশপথ (একই কার্ডের নকশা)। */}
-        {groups.length === 0 && subjects.length > 0 && (
+        {/* বিষয়ভিত্তিক প্রশ্নের পাতাগুলোর প্রবেশপথ (প্রশ্নপত্রের মতো একই কার্ড)। */}
+        {subjects.length > 0 && (
           <section className="qb-preview" style={{ '--slots': 3 } as React.CSSProperties}>
             <div className="qb-group-head">
               <h2 className="qb-section">
@@ -65,21 +65,7 @@ export default function QbCatalog({
               </h2>
             </div>
             <div className="qb-papers">
-              {subjects.map((s) => (
-                <Link
-                  key={s.slug}
-                  className="home-panel qb-paper"
-                  style={{ '--qb-hue': 148 } as React.CSSProperties}
-                  href={`/question-bank/subject/${s.slug}`}
-                >
-                  <div className="qb-edition">
-                    <QbIco k="book" />
-                  </div>
-                  <h3>{s.name}</h3>
-                  <p>{toBnNumber(s.question_count)}টি প্রশ্ন</p>
-                  <QbIco k="arrow" />
-                </Link>
-              ))}
+              <SubjectCards list={subjects} />
             </div>
           </section>
         )}
@@ -94,7 +80,7 @@ export default function QbCatalog({
           }),
         )
       : selected?.papers ?? [];
-    const subjectMatches = q && groups.length === 0 ? subjects.filter((s) => normalize(s.name).includes(q)) : [];
+    const subjectMatches = q ? subjects.filter((s) => normalize(s.name).includes(q)) : [];
     const title = q ? 'সব বিভাগে অনুসন্ধান' : `${selected?.title || ''} প্রশ্নপত্র`;
     library = (
       <>
@@ -104,16 +90,7 @@ export default function QbCatalog({
         </h2>
         <div className="qb-papers">
           <PaperCards list={matches} />
-          {subjectMatches.map((s) => (
-            <Link key={s.slug} className="home-panel qb-paper" style={{ '--qb-hue': 148 } as React.CSSProperties} href={`/question-bank/subject/${s.slug}`}>
-              <div className="qb-edition">
-                <QbIco k="book" />
-              </div>
-              <h3>{s.name}</h3>
-              <p>{toBnNumber(s.question_count)}টি প্রশ্ন</p>
-              <QbIco k="arrow" />
-            </Link>
-          ))}
+          <SubjectCards list={subjectMatches} />
         </div>
         {matches.length + subjectMatches.length ? null : <p className="qb-message">কোনো প্রশ্নপত্র পাওয়া যায়নি।</p>}
       </>

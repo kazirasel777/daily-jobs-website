@@ -125,3 +125,21 @@ export function topicIds(subject: Subject, id: number): number[] {
   const topics = subject.topics ?? [];
   return [id, ...topics.filter((t) => t.parent_id === id).map((t) => t.id)];
 }
+
+/**
+ * চাকরির প্রস্তুতির প্রশ্নপত্র কোন বিভাগে। অ্যাডমিনে বাছা বিভাগ আগে; না থাকলে শুধু নিশ্চিত ক্ষেত্রে
+ * (শিরোনামে পরীক্ষার নাম, বা ব্যাংকের চাকরি)। প্রকাশিত প্রশ্নপত্র আছে এমন বিভাগই ফেরে, খালি পাতায় লিংক যায় না।
+ */
+export function examGroupForJob(
+  job: { title: string; category: { slug: string } | null; question_category?: { slug: string } | null },
+  groups: PaperGroup[],
+): PaperGroup | undefined {
+  const chosen = job.question_category?.slug;
+  const key = chosen
+    ? (CATEGORY_ALIASES[chosen] ?? chosen)
+    : /প্রাথমিক[^।]{0,40}শিক্ষক/.test(job.title)
+      ? 'primary'
+      : GROUP_DEFS.find((d) => (d[0] === 'bcs' || d[0] === 'ntrca') && d[2]?.test(job.title))?.[0] ??
+        (job.category?.slug === 'bank_jobs' ? 'bank' : undefined);
+  return groups.find((g) => g.key === key && g.papers.length > 0);
+}

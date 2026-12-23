@@ -9,6 +9,8 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Icon from '@/components/Icon';
+import PrepLinks from '@/components/PrepLinks';
+import TrackView from '@/components/TrackView';
 import ViewCounter from '@/components/ViewCounter';
 import HomeIcon from '@/components/home/HomeIcons';
 import NoticeCard, { NoticeStateChip } from '@/components/notices/NoticeCard';
@@ -28,7 +30,9 @@ import {
 } from '@/lib/notice';
 import { sanitizeRichText } from '@/lib/sanitize';
 import { jsonLd, noticeArticleSchema, pageMetadata } from '@/lib/seo';
-import { noticePath } from '@/lib/site';
+import { examGroupForJob } from '@/lib/qb';
+import { getQbCatalog } from '@/lib/qb-data';
+import { jobPath, noticePath } from '@/lib/site';
 import type { PublicNotice } from '@/types/notice';
 
 type Params = Promise<{ slug: string }>;
@@ -149,6 +153,12 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
     .filter((n) => n.id !== notice.id)
     .slice(0, 3) ?? [];
 
+  const relatedJobs = notice.related_jobs ?? [];
+  const linkedJob = relatedJobs.find((j) => j.relation === 'linked');
+  const otherJobs = relatedJobs.filter((j) => j.relation !== 'linked');
+  const { groups } = await getQbCatalog();
+  const examGroup = examGroupForJob({ title: `${notice.exam_name ?? ''} ${notice.title}`, category: null }, groups);
+
   const schema = noticeArticleSchema({
     path: canonical,
     headline: notice.title,
@@ -164,9 +174,10 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
   const num = () => `০${['১', '২', '৩', '৪', '৫', '৬'][n++]}`;
 
   return (
-    <article className={`detail-wrap wrap nx-detail nx-tone-${tone}`}>
+    <article className={`detail-wrap wrap nx-detail nx-tone-${tone}`} data-dj-item={notice.id} data-dj-type="notice">
       {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />}
       <ViewCounter kind="notice" id={notice.id} />
+      <TrackView event="notice_open" id={notice.id} type={notice.kind ?? notice.type} />
 
       <div className="pt-1">
         <Breadcrumbs
@@ -301,19 +312,19 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
               <p className="mt-2 text-sm text-muted">তারিখ, সময় ও শর্তের ক্ষেত্রে প্রতিষ্ঠানের মূল নোটিশই চূড়ান্ত।</p>
               <div className="nx-doc-actions">
                 {pdf && (
-                  <a href={pdf} target="_blank" rel="noopener noreferrer" className="nx-btn primary">
+                  <a href={pdf} target="_blank" rel="noopener noreferrer" className="nx-btn primary" data-dj-action="download">
                     <Icon name="file" /> মূল নোটিশ (PDF) খুলুন
                   </a>
                 )}
                 {sourceUrl && (
-                  <a href={sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={`nx-btn${pdf ? '' : ' primary'}`}>
+                  <a href={sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={`nx-btn${pdf ? '' : ' primary'}`} data-dj-action="notice">
                     {sourceLabel} <Icon name="external" />
                   </a>
                 )}
               </div>
               {scan && (
                 <figure className="circular-sheet" style={{ marginTop: '16px' }}>
-                  <a href={scan} target="_blank" rel="noopener noreferrer" className="block bg-white">
+                  <a href={scan} target="_blank" rel="noopener noreferrer" className="block bg-white" data-dj-action="circular">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={scan} alt={`${notice.title} — মূল নোটিশ`} loading="lazy" decoding="async" className="block h-auto w-full" />
                   </a>
@@ -390,19 +401,19 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
             <div className="nx-side-actions">
               {action && (
                 <>
-                  <a href={action.url} target="_blank" rel="noopener noreferrer nofollow" className="nx-btn primary">
+                  <a href={action.url} target="_blank" rel="noopener noreferrer nofollow" className="nx-btn primary" data-dj-action="notice">
                     {action.label} <Icon name="external" />
                   </a>
                   <p className="nx-side-host">{hostOf(action.url)}</p>
                 </>
               )}
               {pdf && (
-                <a href={pdf} target="_blank" rel="noopener noreferrer" className={`nx-btn${action ? '' : ' primary'}`}>
+                <a href={pdf} target="_blank" rel="noopener noreferrer" className={`nx-btn${action ? '' : ' primary'}`} data-dj-action="download">
                   <Icon name="file" /> মূল নোটিশ (PDF)
                 </a>
               )}
               {sourceUrl && (
-                <a href={sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={`nx-btn${action || pdf ? '' : ' primary'}`}>
+                <a href={sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={`nx-btn${action || pdf ? '' : ' primary'}`} data-dj-action="notice">
                   {sourceLabel} <Icon name="external" />
                 </a>
               )}
@@ -413,11 +424,47 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
             </p>
           </section>
 
+          {linkedJob && (
+            <section className="detail-note">
+              <h3>যে চাকরির নোটিশ</h3>
+              <p>{linkedJob.title}</p>
+              <Link href={jobPath(linkedJob)}>
+                {linkedJob.application_open ? 'নিয়োগ বিজ্ঞপ্তি ও আবেদন →' : 'মূল নিয়োগ বিজ্ঞপ্তি দেখুন →'}
+              </Link>
+            </section>
+          )}
+
+          <PrepLinks group={examGroup} />
+
           <Link className="back-link" href={noticeFilterHref(1, filter.key)}>
             ← সব {filter.label}
           </Link>
         </aside>
       </div>
+
+      {otherJobs.length > 0 && (
+        <section className="related-block" aria-labelledby="org-jobs-heading">
+          <div className="related-title">
+            <h2 id="org-jobs-heading">{notice.organization_name ?? 'একই প্রতিষ্ঠান'}: নিয়োগ বিজ্ঞপ্তি</h2>
+          </div>
+          <div className="related-jobs">
+            {otherJobs.map((j) => (
+              <Link key={j.id} className="related-job" href={jobPath(j)}>
+                <small>{j.organization_name}</small>
+                <h3>{j.title}</h3>
+                <span>
+                  {j.application_open
+                    ? j.deadline
+                      ? `আবেদন শেষ ${formatDateBn(j.deadline)}`
+                      : 'বিজ্ঞপ্তি দেখুন'
+                    : 'আবেদনের সময় শেষ'}{' '}
+                  →
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {related.length > 0 && (
         <section className="related-block" aria-labelledby="related-heading">

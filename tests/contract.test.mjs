@@ -795,3 +795,66 @@ test('Views and answerless questions: notices use the shared recorder, and only 
   assert.doesNotMatch(read('lib/study-pool.ts'), /reading_only/);
   assert.match(read('lib/study-pool.ts'), /!q\.correct_option\) continue/);
 });
+
+// ---------------------------------------------------------------------------
+// SEO-23: JobPosting position rules, analytics tag, crawlable links, revalidation, sitemap set pages
+// ---------------------------------------------------------------------------
+import { isSpecificPlace, jobPosition } from '../lib/job-position.ts';
+
+const readSource = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+test('JobPosting position: what the editor recorded decides, not words in the headline', () => {
+  const base = { title: 'আকিজ গ্রুপে ২২ জন নিয়োগ', location: 'ঢাকা' };
+  assert.deepEqual(jobPosition({ ...base, is_single_position: true, position_title: 'বিক্রয় প্রতিনিধি', workplace_city: 'খুলনা' }), {
+    title: 'বিক্রয় প্রতিনিধি',
+    city: 'খুলনা',
+  });
+  assert.equal(jobPosition({ ...base, is_single_position: true, position_title: null }), null, 'no post name, no markup');
+  assert.equal(jobPosition({ title: 'ব্যবস্থাপক পদে নিয়োগ', location: 'ঢাকা', is_single_position: false }), null, 'several posts');
+  assert.equal(jobPosition({ ...base, location: 'সারা বাংলাদেশ', is_single_position: true, position_title: 'চালক' }), null);
+});
+
+test('JobPosting position: jobs not filled in keep the careful headline rule', () => {
+  const at = (title, location = 'ঢাকা') => jobPosition({ title, location });
+  assert.ok(at('বাংলাদেশ ব্যাংকে প্রধান অর্থনীতিবিদ পদে নিয়োগ'));
+  for (const t of ['২ শূন্য পদে নিয়োগ', 'শূন্য পদে নিয়োগ', '২টি শীর্ষ পদে নিয়োগ', '৬ পদে নিয়োগ', 'বিভিন্ন পদে নিয়োগ', '২২ জন নিয়োগ']) {
+    assert.equal(at(t), null, t);
+  }
+  for (const p of ['সারাদেশ', 'সারা বাংলাদেশ', 'বাংলাদেশের যেকোনো স্থান', 'মাঠ পর্যায়', 'বাংলাদেশ', '', null]) assert.equal(isSpecificPlace(p), false, String(p));
+  for (const p of ['ঢাকা', 'বাংলাদেশ সচিবালয়, ঢাকা', 'রাজশাহী']) assert.equal(isSpecificPlace(p), true, p);
+});
+
+test('Analytics tag cannot silently disappear when GA_MEASUREMENT_ID is not set at build time', () => {
+  assert.match(readSource('lib/site.ts'), /const DEFAULT_GA_ID = 'G-[A-Z0-9]+'/);
+  const layout = readSource('app/layout.tsx');
+  assert.match(layout, /const gaId = getGaId\(\)/);
+  assert.match(layout, /<GoogleAnalytics gaId=\{gaId\} \/>/);
+});
+
+test('Revalidate endpoint accepts job tags and paths, and nothing outside jobs, categories and notices', () => {
+  const src = readSource('app/api/revalidate/route.ts');
+  const regex = (name) => new RegExp(src.match(new RegExp(`const ${name} = /(.+)/;`))[1]);
+  const [tag, path] = [regex('TAG'), regex('PATH')];
+  for (const t of ['jobs', 'job-603', 'notices', 'notice-4', 'sitemap']) assert.match(t, tag);
+  for (const p of ['/', '/job/603-some-circular', '/category/govt_jobs', '/notices', '/notices/42-viva']) assert.match(p, path);
+  for (const p of ['/study', '/job/', '/job/a/b', '/category/x?y', '//evil.example']) assert.doesNotMatch(p, path);
+});
+
+test('Subject pages are linked from the catalog, and every home preparation link is in the HTML', () => {
+  assert.doesNotMatch(readSource('components/qb/QbCatalog.tsx'), /groups\.length === 0 &&/);
+  assert.match(readSource('components/home/HomeStudy.tsx'), /Object\.keys\(PREPARATION\) as Key\[\]\)\.map\(\(key\) => \(\s*<div/);
+});
+
+test('Sitemap lists the later pages of a question paper', () => {
+  const urls = buildSitemapData({
+    jobs: [],
+    categories: [],
+    studyData: {
+      subjects: [],
+      collections: [{ slug: 'p1', name: 'Paper', type: 'exam_set', question_count: 38, reading_only_count: 3 }],
+      questionTotal: 38, affairsTotal: 0, affairsLatestDate: null, updatedAt: Date.now(),
+    },
+  }).map((e) => e.url);
+  assert.ok(urls.includes('https://dailyjobs.bd/question-bank/set/p1?page=3'), '41 readable questions = 3 pages');
+  assert.ok(!urls.some((u) => u.endsWith('?page=4')));
+});

@@ -108,6 +108,38 @@ export interface JobDetail extends JobListItem {
   seo: JobDetailSeo;
   updated_at: string | null;
   sources?: PublicJobSource[];
+  /** সম্পাদকের দেওয়া তথ্য (ঐচ্ছিক; পুরোনো API-তে নেই)। true = এক ধরনের পদ (শূন্যপদ যত-ই হোক), false = একাধিক ধরনের পদ, null = ঠিক করা হয়নি। */
+  is_single_position?: boolean | null;
+  /** শুধু পদের নাম ("সহকারী প্রকৌশলী"), is_single_position true হলে। */
+  position_title?: string | null;
+  /** নির্দিষ্ট কর্মস্থলের শহর/জেলা। */
+  workplace_city?: string | null;
+  /** যে পরীক্ষার প্রশ্নব্যাংক এই চাকরির প্রস্তুতিতে লাগে। */
+  question_category?: { slug: string; name: string } | null;
+  related_notices?: RelatedNotice[];
+}
+
+/** চাকরির পাতায় দেখানো নোটিশ। linked = এই চাকরিরই নোটিশ; organization = একই প্রতিষ্ঠানের। */
+export interface RelatedNotice {
+  id: number;
+  slug: string | null;
+  title: string;
+  kind_label: string;
+  notice_date: string | null;
+  event_date: string | null;
+  notice_status_label: string | null;
+  relation: 'linked' | 'organization';
+}
+
+/** নোটিশের পাতায় দেখানো চাকরি। */
+export interface RelatedJob {
+  id: number;
+  slug: string | null;
+  title: string;
+  organization_name: string | null;
+  deadline: string | null;
+  application_open: boolean;
+  relation: 'linked' | 'organization';
 }
 
 export interface PaginationMeta {
@@ -153,6 +185,7 @@ export interface QuestionCollection {
   question_count: number;
   /** শুধু পড়ার পাতায় বাড়তি যে কটি প্রশ্ন (উত্তর নেই, স্কোরে নয়); question_count-এ ধরা নেই। */
   reading_only_count?: number;
+  updated_at?: string | null;
 }
 
 export interface StimulusImage {

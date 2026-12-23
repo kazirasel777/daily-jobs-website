@@ -11,11 +11,14 @@ export default function QbCatalogPage({
   groups,
   subjects,
   selectedKey,
+  title,
   structured,
 }: {
   groups: PaperGroup[];
   subjects: Subject[];
   selectedKey?: string;
+  /** একটি বিভাগের পাতায় বিভাগের নাম (h1); মূল পাতায় "প্রশ্নব্যাংক"। */
+  title?: string;
   structured: unknown;
 }) {
   const selected = groups.find((g) => g.key === selectedKey);
@@ -24,7 +27,11 @@ export default function QbCatalogPage({
     <div id="page" className="home-wrap qb">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structured) }} />
       <QbClient />
-      <QbIntro title="প্রশ্নব্যাংক" sub="বিগত পরীক্ষার প্রশ্ন, উত্তর ও ব্যাখ্যা" art={<BookArt />} />
+      <QbIntro
+        title={title ?? 'প্রশ্নব্যাংক'}
+        crumbs={title ? [['প্রশ্নব্যাংক', '/question-bank']] : []}
+        sub="বিগত পরীক্ষার প্রশ্ন, উত্তর ও ব্যাখ্যা"
+        art={<BookArt />} />
       <div className="qb-layout qb-catalog">
         <aside className="qb-side">
           <QbCategories groups={groups} paperTotal={paperTotal} selected={selected} />

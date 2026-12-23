@@ -143,9 +143,17 @@ export default function HomeView({
         <div className="dj-intro">
           <div>
             <h1>
-              সঠিক খবর। <span>নতুন সুযোগ।</span>
+              {selectedCategory ? (
+                <>
+                  {selectedCategory.name} <span>নিয়োগ বিজ্ঞপ্তি</span>
+                </>
+              ) : (
+                <>
+                  সঠিক খবর। <span>নতুন সুযোগ।</span>
+                </>
+              )}
             </h1>
-            <p>সরকারি, ব্যাংক ও বেসরকারি চাকরির বিজ্ঞপ্তি</p>
+            <p>{selectedCategory ? 'আবেদনের শেষ তারিখ, পদসংখ্যা ও মূল বিজ্ঞপ্তিসহ' : 'সরকারি, ব্যাংক ও বেসরকারি চাকরির বিজ্ঞপ্তি'}</p>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/dhaka.svg" width={440} height={112} alt="" />
@@ -188,8 +196,8 @@ export default function HomeView({
                     বিসিএস প্রশ্নব্যাংক
                     <Ico k="arrow" />
                   </Link>
-                  <Link href="/question-bank/exam/bank">
-                    ব্যাংক নিয়োগ পরীক্ষা
+                  <Link href="/question-bank/exam/primary">
+                    প্রাথমিক শিক্ষক নিয়োগ
                     <Ico k="arrow" />
                   </Link>
                   <Link href="/question-bank">

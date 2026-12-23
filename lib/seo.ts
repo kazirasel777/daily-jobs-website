@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import type { JobDetail } from '@/types/job';
 import { SITE, absoluteUrl, getSiteUrl } from '@/lib/site';
 import { daysUntil, stripHtml } from '@/lib/format';
+import { jobPosition } from '@/lib/job-position';
 import { sanitizeRichText } from '@/lib/sanitize';
 
 interface PageMetaInput {
@@ -93,24 +94,6 @@ export function siteSchema() {
   };
 }
 
-// Titles that announce several different posts in one circular ("৬ পদে", "১০ ক্যাটাগরিতে",
-// "বিভিন্ন পদে"). Google asks for one JobPosting per job, so these get no JobPosting.
-const MULTI_ROLE_PATTERNS = [
-  /বিভিন্ন\s*পদ/,
-  /একাধিক\s*পদ/,
-  /বহু\s*পদ/,
-  /ক্যাটাগরি/,
-  /[০-৯0-9]+\s*(?:টি\s*)?পদে/,
-  /[০-৯0-9]+\s*টি\s*পদ/,
-];
-
-// Locations that describe "anywhere in the country" rather than a workplace.
-const NON_SPECIFIC_LOCATIONS = /^(সারাদেশ|সারা\s*দেশ|বাংলাদেশ|দেশব্যাপী|বিভিন্ন\s*স্থান|উল্লেখ\s*নেই)$/;
-
-export function isMultiRoleTitle(title: string): boolean {
-  return MULTI_ROLE_PATTERNS.some((pattern) => pattern.test(title));
-}
-
 /**
  * JobPosting for a single, open job with a confirmed employer, workplace, exact
  * deadline and a real description. Returns null otherwise; the page itself is still
@@ -120,18 +103,12 @@ export function jobPostingSchema(job: JobDetail): Record<string, unknown> | null
   const orgName = job.organization_name?.trim();
   if (!orgName || /dailyjobs|দৈনিক\s*চাকরি/i.test(orgName)) return null;
 
-  const location = job.location?.trim();
-  if (!location || NON_SPECIFIC_LOCATIONS.test(location)) return null;
+  const position = jobPosition(job);
+  if (!position) return null;
 
   if (!job.deadline || job.deadline_precision !== 'exact') return null;
   const daysLeft = daysUntil(job.deadline);
   if (daysLeft === null || daysLeft < 0) return null;
-
-  // The API has no position-level fields, so only headlines that name one post
-  // ("… প্রধান অর্থনীতিবিদ পদে নিয়োগ") qualify. Headcount headlines such as
-  // "… ২২ জন নিয়োগ" usually cover several posts and are left without markup.
-  const title = job.title.trim();
-  if (!/পদে/.test(title) || isMultiRoleTitle(title)) return null;
 
   const description = stripHtml(job.description);
   if (description.length < 120) return null;
@@ -142,7 +119,7 @@ export function jobPostingSchema(job: JobDetail): Record<string, unknown> | null
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'JobPosting',
-    title,
+    title: position.title,
     // Same sanitised HTML the page shows, so schema and visible text match.
     description: sanitizeRichText(job.description ?? ''),
     datePosted: posted,
@@ -150,7 +127,7 @@ export function jobPostingSchema(job: JobDetail): Record<string, unknown> | null
     hiringOrganization: { '@type': 'Organization', name: orgName },
     jobLocation: {
       '@type': 'Place',
-      address: { '@type': 'PostalAddress', addressLocality: location, addressCountry: 'BD' },
+      address: { '@type': 'PostalAddress', addressLocality: position.city, addressCountry: 'BD' },
     },
   };
 

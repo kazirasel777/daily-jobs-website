@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Chevron, QbIco } from '@/components/redesign/Ico';
 import { stripHtml, toBnDigits, toBnNumber } from '@/lib/format';
 import { OPTION_LABELS, paperCategory, paperHue, paperLabel, readableCount, type Paper, type PaperGroup } from '@/lib/qb';
-import type { Question } from '@/types/job';
+import type { Question, Subject } from '@/types/job';
 
 export function BookArt() {
   return (
@@ -168,6 +168,29 @@ export function PaperCards({ list }: { list: Paper[] }) {
           </Link>
         );
       })}
+    </>
+  );
+}
+
+/** বিষয়ভিত্তিক প্রশ্নের পাতার কার্ড (প্রশ্নপত্রের কার্ডের একই নকশা)। */
+export function SubjectCards({ list }: { list: Subject[] }) {
+  return (
+    <>
+      {list.map((s) => (
+        <Link
+          key={s.slug}
+          className="home-panel qb-paper"
+          style={{ '--qb-hue': 148 } as React.CSSProperties}
+          href={`/question-bank/subject/${s.slug}`}
+        >
+          <div className="qb-edition">
+            <QbIco k="book" />
+          </div>
+          <h3>{s.name}</h3>
+          <p>{toBnNumber(s.question_count)}টি প্রশ্ন</p>
+          <QbIco k="arrow" />
+        </Link>
+      ))}
     </>
   );
 }

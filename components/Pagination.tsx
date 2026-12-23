@@ -9,13 +9,16 @@ interface PaginationProps {
   lastPage: number;
   /** Builds the URL for a page number (page 1 should have no ?page parameter). */
   hrefFor: (page: number) => string;
+  /** Long archives: also link pages in between, so every page is a few clicks (and crawl steps) away. */
+  dense?: boolean;
 }
 
-function pageList(current: number, last: number): (number | 'gap')[] {
-  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1);
+function pageList(current: number, last: number, dense = false): (number | 'gap')[] {
+  if (last <= (dense ? 14 : 7)) return Array.from({ length: last }, (_, i) => i + 1);
   const pages = new Set([1, last, current - 1, current, current + 1]);
   if (current <= 3) [2, 3, 4].forEach((p) => pages.add(p));
   if (current >= last - 2) [last - 3, last - 2, last - 1].forEach((p) => pages.add(p));
+  if (dense) for (let p = 5; p < last; p += 5) pages.add(p);
   const sorted = [...pages].filter((p) => p >= 1 && p <= last).sort((a, b) => a - b);
   const out: (number | 'gap')[] = [];
   sorted.forEach((p, i) => {
@@ -27,7 +30,7 @@ function pageList(current: number, last: number): (number | 'gap')[] {
 
 const base = 'inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-bold';
 
-export default function Pagination({ currentPage, lastPage, hrefFor }: PaginationProps) {
+export default function Pagination({ currentPage, lastPage, hrefFor, dense }: PaginationProps) {
   if (lastPage <= 1) return null;
 
   return (
@@ -37,7 +40,7 @@ export default function Pagination({ currentPage, lastPage, hrefFor }: Paginatio
           <Icon name="chevronLeft" /> আগের
         </Link>
       )}
-      {pageList(currentPage, lastPage).map((p, i) =>
+      {pageList(currentPage, lastPage, dense).map((p, i) =>
         p === 'gap' ? (
           <span key={`gap-${i}`} className="px-1 text-muted" aria-hidden="true">…</span>
         ) : p === currentPage ? (

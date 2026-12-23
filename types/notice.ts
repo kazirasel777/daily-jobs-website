@@ -2,6 +2,8 @@
 // নোটিশ, পরীক্ষার সময়সূচি ও রেজাল্ট (/api/v1/notices)। চাকরি থেকে আলাদা।
 // নতুন ঘরগুলো optional: পুরোনো API-তেও পাতা ভাঙে না।
 
+import type { RelatedJob } from '@/types/job';
+
 export type NoticeType = 'notice' | 'result' | 'news';
 export type NoticeKind = 'exam_schedule' | 'viva' | 'admit_card' | 'general';
 /** null = স্বাভাবিক; প্রকাশের পরে কী ঘটেছে */
@@ -55,6 +57,8 @@ export interface PublicNotice {
   mobile_views?: number;
   web_views?: number;
   total_views?: number;
+  /** সংশ্লিষ্ট চাকরি (শুধু বিস্তারিত উত্তরে; পুরোনো API-তে নেই) */
+  related_jobs?: RelatedJob[];
 }
 
 /** /api/v1/sitemap/notices */

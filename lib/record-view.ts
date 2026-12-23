@@ -20,12 +20,16 @@ export async function recordView(resource: 'jobs' | 'notices', id: string, reque
     // Ignore invalid JSON body
   }
 
+  // একই সার্ভার-চাবি lib/api.ts-এর মতো, যাতে সব দর্শকের ভিউ এক IP-র সীমায় আটকে না যায়।
+  const serverKey = process.env.API_SERVER_KEY?.trim();
+
   try {
     const backendRes = await fetch(`${apiBaseUrl}/${resource}/${id}/views`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        ...(serverKey ? { 'X-Server-Key': serverKey } : {}),
       },
       body: JSON.stringify({
         platform: 'web',

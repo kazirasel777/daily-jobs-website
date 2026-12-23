@@ -4,9 +4,11 @@
 // SEO: ইনডেক্সযোগ্য, WebPage + ItemList (বিষয়ভিত্তিক প্রশ্নের পাতা) + BreadcrumbList।
 // (WebApplication নয়: Google সেটাকে "সফটওয়্যার অ্যাপ" ধরে রেটিং চায়, না থাকলে Search Console-এ ত্রুটি দেখায়।)
 import type { Metadata } from 'next';
+import StudyGuide from '@/components/study/StudyGuide';
 import StudyZone from '@/components/study/StudyZone';
-import { getStudySubjects } from '@/lib/api';
-import { availableSubjects } from '@/lib/qb';
+import TrackView from '@/components/TrackView';
+import { getStudyQuestions } from '@/lib/api';
+import { getQbCatalog } from '@/lib/qb-data';
 import { breadcrumbSchema, jsonLd, pageMetadata } from '@/lib/seo';
 import { SITE, absoluteUrl } from '@/lib/site';
 
@@ -25,7 +27,10 @@ const INITIAL = `<div class="home-intro sz-intro"><div><h1>স্টাডি �
   <p class="qb-message" role="status">স্টাডি জোন খুলছে…</p>`;
 
 export default async function StudyPage() {
-  const subjects = availableSubjects(await getStudySubjects().catch(() => []));
+  const { subjects, groups } = await getQbCatalog();
+  // নমুনা প্রশ্ন: সবচেয়ে বড় বিষয়ের প্রথম কয়েকটি
+  const top = [...subjects].sort((a, b) => b.question_count - a.question_count)[0];
+  const samples = top ? (await getStudyQuestions({ subject: top.slug, per_page: 4 }).catch(() => null))?.data ?? [] : [];
   const structured = [
     breadcrumbSchema([{ name: 'স্টাডি জোন', path: '/study' }]),
     {
@@ -54,7 +59,9 @@ export default async function StudyPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structured) }} />
+      <TrackView event="study_zone_open" id="study" />
       <StudyZone initialHtml={INITIAL} />
+      <StudyGuide subjects={subjects} groups={groups} samples={samples} />
     </>
   );
 }

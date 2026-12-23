@@ -33,12 +33,15 @@ export const REVALIDATE = {
 } as const;
 
 /**
- * Cache tags. Laravel calls /api/revalidate with these after a notice is published,
+ * Cache tags. Laravel calls /api/revalidate with these after a job or notice is published,
  * corrected, unpublished or deleted, so the time-based refresh above is only a fallback.
  */
 export const CACHE_TAGS = {
   notices: 'notices',
   notice: (id: number | string) => `notice-${id}`,
+  /** Job lists (home, category, search, archive, sources) and the sitemap feed. */
+  jobs: 'jobs',
+  job: (id: number | string) => `job-${id}`,
 } as const;
 
 /** Thrown when the API is unreachable or answers with an unexpected error. */
@@ -61,14 +64,43 @@ function apiHeaders(): Record<string, string> {
   return key ? { Accept: 'application/json', 'X-Server-Key': key } : { Accept: 'application/json' };
 }
 
-/** Short, passing failures worth one more try (rate limit, gateway, network blip). */
+/** Short, passing failures worth another try (rate limit, gateway, network blip). */
 const RETRYABLE_STATUS = new Set([429, 502, 503, 504]);
-const RETRY_DELAY_MS = 400;
+/** Wait before the 2nd and 3rd try (a little random extra keeps parallel renders apart). */
+const RETRY_DELAYS_MS = [400, 1500];
+/** The API's own Retry-After is respected up to this; a visitor is never held longer. */
+const MAX_RETRY_AFTER_MS = 3000;
 /** Only a failure that came back quickly is retried, so one page never waits much past one timeout. */
 const RETRY_IF_FAILED_WITHIN_MS = 4000;
 const RETRY_TIMEOUT_MS = 5000;
 
-class RetryableFailure extends Error {}
+class RetryableFailure extends Error {
+  constructor(message: string, public readonly retryAfterMs = 0) {
+    super(message);
+  }
+}
+
+/**
+ * At most this many requests to Laravel at once per server process. A crawler opening many pages
+ * together then waits a moment in line instead of using up the API's rate limit or PHP workers,
+ * which visitors and Googlebot used to see as a 500 page.
+ */
+const MAX_PARALLEL_REQUESTS = 6;
+let activeRequests = 0;
+const waiting: (() => void)[] = [];
+
+async function inTurn<T>(run: () => Promise<T>): Promise<T> {
+  if (activeRequests >= MAX_PARALLEL_REQUESTS) await new Promise<void>((resolve) => waiting.push(resolve));
+  else activeRequests++;
+  try {
+    return await run();
+  } finally {
+    // The slot goes straight to the next in line, so the count never exceeds the limit.
+    const next = waiting.shift();
+    if (next) next();
+    else activeRequests--;
+  }
+}
 
 async function fetchOnce<T>(url: string, endpoint: string, revalidate: number, timeoutMs: number, tags?: string[]): Promise<T | null> {
   const controller = new AbortController();
@@ -84,7 +116,10 @@ async function fetchOnce<T>(url: string, endpoint: string, revalidate: number, t
     if (response.status === 404) return null;
     if (!response.ok) {
       console.error(`[API Error] ${response.status} from ${url}`);
-      if (RETRYABLE_STATUS.has(response.status)) throw new RetryableFailure(`HTTP ${response.status}`);
+      if (RETRYABLE_STATUS.has(response.status)) {
+        const seconds = Number(response.headers.get('retry-after'));
+        throw new RetryableFailure(`HTTP ${response.status}`, seconds > 0 ? seconds * 1000 : 0);
+      }
       throw new ApiUnavailableError(endpoint, `HTTP ${response.status}`);
     }
 
@@ -104,22 +139,22 @@ async function fetchOnce<T>(url: string, endpoint: string, revalidate: number, t
 /**
  * Returns parsed JSON, `null` for a genuine 404, and throws ApiUnavailableError for
  * timeouts, network failures and other non-2xx answers. A quick passing failure
- * (429/502/503/504 or a dropped connection) is retried once before giving up.
+ * (429/502/503/504 or a dropped connection) is retried twice before giving up.
  */
 async function apiFetch<T>(endpoint: string, revalidate: number, tags?: string[]): Promise<T | null> {
   const url = `${getApiBaseUrl()}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
   const started = Date.now();
-  try {
-    return await fetchOnce<T>(url, endpoint, revalidate, FETCH_TIMEOUT_MS, tags);
-  } catch (error) {
-    if (!(error instanceof RetryableFailure)) throw error;
-    if (Date.now() - started > RETRY_IF_FAILED_WITHIN_MS) throw new ApiUnavailableError(endpoint, error.message);
-    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+  for (let attempt = 0; ; attempt++) {
     try {
-      return await fetchOnce<T>(url, endpoint, revalidate, RETRY_TIMEOUT_MS, tags);
-    } catch (retryError) {
-      if (retryError instanceof RetryableFailure) throw new ApiUnavailableError(endpoint, retryError.message);
-      throw retryError;
+      return await inTurn(() => fetchOnce<T>(url, endpoint, revalidate, attempt === 0 ? FETCH_TIMEOUT_MS : RETRY_TIMEOUT_MS, tags));
+    } catch (error) {
+      if (!(error instanceof RetryableFailure)) throw error;
+      const delay = RETRY_DELAYS_MS[attempt];
+      if (delay === undefined || Date.now() - started > RETRY_IF_FAILED_WITHIN_MS) {
+        throw new ApiUnavailableError(endpoint, error.message);
+      }
+      const wait = Math.min(Math.max(delay, error.retryAfterMs), MAX_RETRY_AFTER_MS) + Math.random() * 200;
+      await new Promise((resolve) => setTimeout(resolve, wait));
     }
   }
 }
@@ -172,7 +207,7 @@ export function buildJobsQuery(params: GetJobsParams = {}): string {
 }
 
 export async function getJobs(params: GetJobsParams = {}): Promise<PaginatedResponse<JobListItem>> {
-  const res = await apiFetch<PaginatedResponse<JobListItem>>(`/jobs?${buildJobsQuery(params)}`, REVALIDATE.jobs);
+  const res = await apiFetch<PaginatedResponse<JobListItem>>(`/jobs?${buildJobsQuery(params)}`, REVALIDATE.jobs, [CACHE_TAGS.jobs]);
   return res ?? emptyPage(clampPage(params.page), clampPerPage(params.per_page));
 }
 
@@ -184,8 +219,30 @@ export async function getJobs(params: GetJobsParams = {}): Promise<PaginatedResp
 export async function getJobDetail(slugOrId: string): Promise<JobDetail | null> {
   const clean = slugOrId?.trim();
   if (!clean || clean.length > 255) return null;
-  const res = await apiFetch<SingleResponse<JobDetail>>(`/jobs/${encodeURIComponent(clean)}?include_expired=1`, REVALIDATE.jobDetail);
+  const id = /^(\d{1,10})(?:-|$)/.exec(clean)?.[1];
+  const res = await apiFetch<SingleResponse<JobDetail>>(
+    `/jobs/${encodeURIComponent(clean)}?include_expired=1`,
+    REVALIDATE.jobDetail,
+    id ? [CACHE_TAGS.job(id)] : undefined,
+  );
   return res?.data ?? null;
+}
+
+/**
+ * Active jobs for the "related" block of a job page. Deliberately without the `jobs` tag and with the
+ * page's own refresh time: otherwise every newly published job would throw away the cache of every
+ * job page at once, and the next crawl would hit the API for all of them.
+ */
+export async function getRelatedJobs(params: { category?: string; exclude: number; limit?: number }): Promise<JobListItem[]> {
+  const limit = params.limit ?? 4;
+  // per_page differs from every list page, so this never shares (and re-tags) their cache entry.
+  const query = buildJobsQuery({ category: params.category, per_page: limit + 3 });
+  try {
+    const res = await apiFetch<PaginatedResponse<JobListItem>>(`/jobs?${query}`, REVALIDATE.jobDetail);
+    return (res?.data ?? []).filter((job) => job.id !== params.exclude).slice(0, limit);
+  } catch {
+    return [];
+  }
 }
 
 /** Walks every page of the public job list (used by the sitemap). Throws rather than truncating. */
@@ -224,7 +281,7 @@ export async function getOldJobs(params: GetOldJobsParams = {}): Promise<OldJobs
   if (params.category && params.category !== 'all') query.set('category', params.category);
   query.set('page', clampPage(params.page).toString());
   query.set('per_page', clampPerPage(params.per_page).toString());
-  const res = await apiFetch<OldJobsResponse>(`/jobs?${query.toString()}`, REVALIDATE.jobs);
+  const res = await apiFetch<OldJobsResponse>(`/jobs?${query.toString()}`, REVALIDATE.jobs, [CACHE_TAGS.jobs]);
   return res ?? emptyPage(clampPage(params.page), clampPerPage(params.per_page));
 }
 
@@ -247,7 +304,7 @@ export async function getAllOldJobs(): Promise<JobListItem[]> {
  * for the sitemap. `null` = this API build has no such endpoint yet (older Laravel).
  */
 export async function getSitemapJobs(): Promise<SitemapJobItem[] | null> {
-  const res = await apiFetch<{ data: SitemapJobItem[] }>('/sitemap/jobs', REVALIDATE.jobs);
+  const res = await apiFetch<{ data: SitemapJobItem[] }>('/sitemap/jobs', REVALIDATE.jobs, [CACHE_TAGS.jobs]);
   return res ? res.data : null;
 }
 

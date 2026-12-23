@@ -45,7 +45,7 @@ export interface StudySitemapData {
   subjects: Array<Pick<Subject, 'slug' | 'question_count'>>;
   collections: Array<
     Pick<QuestionCollection, 'slug' | 'question_count'> &
-      Partial<Pick<QuestionCollection, 'name' | 'type'>> & { exam_category?: { slug: string } | null }
+      Partial<Pick<QuestionCollection, 'name' | 'type' | 'reading_only_count' | 'updated_at'>> & { exam_category?: { slug: string } | null }
   >;
   questionTotal: number;
   affairsTotal: number;
@@ -190,7 +190,14 @@ export function buildSitemapData({
       });
     studyData.collections
       .filter((c) => c.question_count >= MIN_INDEXABLE_QUESTIONS)
-      .forEach((c) => entries.push({ url: toUrl(`/question-bank/set/${c.slug}`) }));
+      .forEach((c) => {
+        const modified = validDate(c.updated_at);
+        const lastMod = modified ? { lastModified: modified } : {};
+        entries.push({ url: toUrl(`/question-bank/set/${c.slug}`), ...lastMod });
+        // বিষয়ের পাতার মতোই: প্রশ্নপত্রের পরের পাতাগুলোও আলাদা প্রশ্নের
+        const pages = Math.min(Math.ceil((c.question_count + Number(c.reading_only_count ?? 0)) / QB_PAGE_SIZE), 50);
+        for (let p = 2; p <= pages; p++) entries.push({ url: toUrl(`/question-bank/set/${c.slug}?page=${p}`), ...lastMod });
+      });
     // পরীক্ষার বিভাগ (বিসিএস, ব্যাংক…) — অন্তত একটি প্রকাশিত প্রশ্নপত্র থাকলে
     examGroupKeys(studyData.collections).forEach((key) => entries.push({ url: toUrl(`/question-bank/exam/${key}`) }));
     // স্টাডি জোন (অনলাইন পরীক্ষা)

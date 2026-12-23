@@ -4,7 +4,8 @@
 import Link from 'next/link';
 import Pagination from '@/components/Pagination';
 import QbClient from '@/components/qb/QbClient';
-import { QbCategories, QbIntro, QuestionCardView, examHref, questionLabel, setHref } from '@/components/qb/QbParts';
+import TrackView from '@/components/TrackView';
+import { PaperCards, QbCategories, QbIntro, QuestionCardView, SubjectCards, examHref, questionLabel, setHref } from '@/components/qb/QbParts';
 import { QbIco } from '@/components/redesign/Ico';
 import { toBnDigits, toBnNumber } from '@/lib/format';
 import { jsonLd } from '@/lib/seo';
@@ -90,6 +91,11 @@ export default function QbQuestionsPage({ paper, groups, subjects, subject, topi
     ];
   });
 
+  const morePapers = set
+    ? (g?.papers ?? []).filter((p) => p.slug !== set).slice(0, 6)
+    : groups.flatMap((x) => x.papers.slice(0, 2)).slice(0, 6);
+  const moreSubjects = subjects.slice(0, 6);
+
   const map = (
     <>
       <div className="qb-map-head">
@@ -127,6 +133,7 @@ export default function QbQuestionsPage({ paper, groups, subjects, subject, topi
     <div id="page" className="home-wrap qb" data-set={set} data-subject={subject?.slug}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structured) }} />
       <QbClient />
+      {set && <TrackView event="question_set_view" id={set} type={g?.key} />}
       <QbIntro title={title} sub={sub} crumbs={crumbs} />
       <div className="qb-layout qb-study">
         <aside className="qb-side">
@@ -174,8 +181,41 @@ export default function QbQuestionsPage({ paper, groups, subjects, subject, topi
             )}
           </div>
           <div id="qb-pages">
-            <Pagination currentPage={page} lastPage={lastPage} hrefFor={(p) => url({ subject: subject?.slug, topic, page: p })} />
+            <Pagination currentPage={page} lastPage={lastPage} hrefFor={(p) => url({ subject: subject?.slug, topic, page: p })} dense />
           </div>
+          {/* আরও পড়ার লিংক: একই পরীক্ষার অন্য প্রশ্নপত্র আর বিষয়ভিত্তিক প্রশ্ন */}
+          {morePapers.length > 0 && (
+            <nav className="qb-more" aria-label="আরও প্রশ্নপত্র">
+              <div className="qb-group-head">
+                <h2 className="qb-section">
+                  <QbIco k={set ? g?.key : 'layers'} />
+                  {set && g ? `আরও ${g.title} প্রশ্নপত্র` : 'বিগত প্রশ্নপত্র'}
+                </h2>
+                <Link href={set && g ? examHref(g.key) : '/question-bank'}>
+                  সব দেখুন <QbIco k="arrow" />
+                </Link>
+              </div>
+              <div className="qb-papers">
+                <PaperCards list={morePapers} />
+              </div>
+            </nav>
+          )}
+          {set && moreSubjects.length > 0 && (
+            <nav className="qb-more" aria-label="বিষয়ভিত্তিক প্রশ্ন">
+              <div className="qb-group-head">
+                <h2 className="qb-section">
+                  <QbIco k="book" />
+                  বিষয়ভিত্তিক প্রশ্ন
+                </h2>
+                <Link href="/study">
+                  পরীক্ষা দিন <QbIco k="arrow" />
+                </Link>
+              </div>
+              <div className="qb-papers">
+                <SubjectCards list={moreSubjects} />
+              </div>
+            </nav>
+          )}
         </section>
       </div>
       <dialog id="qb-dialog" aria-label="প্রশ্ন নম্বর">

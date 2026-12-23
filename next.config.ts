@@ -36,7 +36,18 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 86400,
   },
   async redirects() {
+    // আগের ওয়েবসাইটের বিভাগের ঠিকানা (Google-এ এখনো আছে) → এখনকার বিভাগ
+    const oldCategories: Record<string, string[]> = {
+      govt_jobs: ['govt', 'govt_job', 'govt-jobs'],
+      private_jobs: ['private', 'private_job', 'private-jobs'],
+      bank_jobs: ['bank', 'bank_job', 'bank-jobs'],
+      defense_jobs: ['defence', 'defence_jobs', 'defense', 'defense-jobs'],
+      ngo_education: ['ngo', 'ngo_jobs', 'education_jobs', 'ngo-education'],
+    };
     return [
+      ...Object.entries(oldCategories).flatMap(([slug, olds]) =>
+        olds.map((old) => ({ source: `/category/${old}`, destination: `/category/${slug}`, permanent: true })),
+      ),
       // One canonical host: www → apex (also configure this in the Vercel domain settings).
       {
         source: '/:path*',

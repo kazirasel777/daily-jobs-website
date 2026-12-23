@@ -7,7 +7,9 @@ import Icon from '@/components/Icon';
 import JobSourceList, { noticeButtonLabel, noticeLink, visibleSources } from '@/components/JobSourceList';
 import HomeIcon from '@/components/home/HomeIcons';
 import ViewCounter from '@/components/ViewCounter';
-import { getJobDetail, getJobs } from '@/lib/api';
+import PrepLinks from '@/components/PrepLinks';
+import RelatedNotices from '@/components/notices/RelatedNotices';
+import { getJobDetail, getRelatedJobs } from '@/lib/api';
 import {
   applicationMethodLabel,
   daysUntil,
@@ -18,6 +20,8 @@ import {
   toBnNumber,
   truncate,
 } from '@/lib/format';
+import { examGroupForJob } from '@/lib/qb';
+import { getQbCatalog } from '@/lib/qb-data';
 import { sanitizeRichText } from '@/lib/sanitize';
 import { jobPath } from '@/lib/site';
 import { breadcrumbSchema, jobPostingSchema, jsonLd, pageMetadata } from '@/lib/seo';
@@ -115,13 +119,24 @@ export default async function JobDetailPage({ params }: { params: Params }) {
   const officialNoticeUrl = noticeSource ? noticeLink(noticeSource) : null;
 
   // সংশ্লিষ্ট সক্রিয় চাকরি (একই বিভাগ); মেয়াদোত্তীর্ণ পেজে বিভাগে কিছু না থাকলে সর্বশেষ সক্রিয় চাকরি
-  let related = job.category
-    ? (await getJobs({ category: job.category.slug, per_page: 6 }).catch(() => null))?.data.filter((j) => j.id !== job.id).slice(0, 4) ?? []
-    : [];
+  const [sameCategory, { groups }] = await Promise.all([
+    job.category ? getRelatedJobs({ category: job.category.slug, exclude: job.id }) : Promise.resolve([]),
+    getQbCatalog(),
+  ]);
+  let related = sameCategory;
   const relatedIsCategory = related.length > 0 && Boolean(job.category);
   if (expired && related.length === 0) {
-    related = (await getJobs({ per_page: 5 }).catch(() => null))?.data.filter((j) => j.id !== job.id).slice(0, 4) ?? [];
+    related = await getRelatedJobs({ exclude: job.id });
   }
+
+  // এই চাকরির নিজের নোটিশ আর একই প্রতিষ্ঠানের অন্য নোটিশ আলাদা শিরোনামে, যাতে এক পরীক্ষার তারিখ অন্যটির বলে ভুল না হয়
+  const notices = job.related_notices ?? [];
+  const jobNotices = notices.filter((n) => n.relation === 'linked');
+  const orgNotices = notices.filter((n) => n.relation !== 'linked');
+  const examGroup = examGroupForJob(job, groups);
+  const positionName = job.is_single_position ? job.position_title?.trim() : null;
+  const city = job.workplace_city?.trim();
+  const workplace = city && !job.location?.includes(city) ? [city, job.location].filter(Boolean).join(' · ') : job.location;
 
   const crumbs = [
     { name: 'প্রথম পাতা', path: '/' },
@@ -130,7 +145,7 @@ export default async function JobDetailPage({ params }: { params: Params }) {
   ];
 
   return (
-    <article className="detail-wrap wrap">
+    <article className="detail-wrap wrap" data-dj-item={job.id} data-dj-type="job">
       {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema(crumbs)) }} />
       {!expired && <ViewCounter id={job.id} />}
@@ -176,7 +191,7 @@ export default async function JobDetailPage({ params }: { params: Params }) {
               </div>
               <div>
                 <dt>কর্মস্থল</dt>
-                <dd>{job.location || 'বিজ্ঞপ্তি অনুযায়ী'}</dd>
+                <dd>{workplace || 'বিজ্ঞপ্তি অনুযায়ী'}</dd>
               </div>
               <div>
                 <dt>বিজ্ঞপ্তি প্রকাশ</dt>
@@ -193,8 +208,8 @@ export default async function JobDetailPage({ params }: { params: Params }) {
                 </dd>
               </div>
               <div>
-                <dt>বেতন ও সুযোগ-সুবিধা</dt>
-                <dd>বিজ্ঞপ্তি অনুযায়ী</dd>
+                <dt>{positionName ? 'পদের নাম' : 'বেতন ও সুযোগ-সুবিধা'}</dt>
+                <dd>{positionName || 'বিজ্ঞপ্তি অনুযায়ী'}</dd>
               </div>
             </dl>
 
@@ -209,6 +224,7 @@ export default async function JobDetailPage({ params }: { params: Params }) {
               <a href="#overview">বিস্তারিত</a>
               {job.application_instructions && <a href="#application">আবেদনের নিয়ম</a>}
               {images.length > 0 && <a href="#circular">মূল বিজ্ঞপ্তি</a>}
+              {jobNotices.length > 0 && <a href="#job-notices">পরীক্ষা ও নোটিশ</a>}
               {sources.length > 0 && <a href="#sources">তথ্যের উৎস</a>}
             </nav>
           </header>
@@ -237,6 +253,8 @@ export default async function JobDetailPage({ params }: { params: Params }) {
               </p>
             </div>
           )}
+
+          <RelatedNotices id="job-notices" title="এই চাকরির পরীক্ষা, প্রবেশপত্র ও ফলাফল" notices={jobNotices} />
 
           <section className="detail-section" id="overview">
             <h2>
@@ -276,7 +294,7 @@ export default async function JobDetailPage({ params }: { params: Params }) {
                   const n = img.page_number || idx + 1;
                   return (
                     <figure key={`${n}-${idx}`} className="circular-sheet">
-                      <a href={img.url} target="_blank" rel="noopener noreferrer" className="block bg-white">
+                      <a href={img.url} target="_blank" rel="noopener noreferrer" className="block bg-white" data-dj-action="circular">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={img.url}
@@ -385,6 +403,8 @@ export default async function JobDetailPage({ params }: { params: Params }) {
             <Link href="/sources">আমাদের তথ্যের উৎস →</Link>
           </section>
 
+          <PrepLinks group={examGroup} />
+
           {job.category && (
             <Link className="back-link" href={`/category/${job.category.slug}`}>
               ← {job.category.name}-এর সব বিজ্ঞপ্তি
@@ -392,6 +412,13 @@ export default async function JobDetailPage({ params }: { params: Params }) {
           )}
         </aside>
       </div>
+
+      <RelatedNotices
+        id="org-notices"
+        title={`${job.organization_name ?? 'একই প্রতিষ্ঠান'}: অন্যান্য নোটিশ`}
+        notices={orgNotices}
+        block
+      />
 
       {related.length > 0 && (
         <section className="related-block" aria-labelledby="related-heading">

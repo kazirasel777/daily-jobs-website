@@ -28,7 +28,9 @@ cp .env.example .env.local
 |---|---|---|
 | `API_BASE_URL` | Optional server-only override for the verified Laravel Public API v1 base URL | `https://jobs.kazitechsolutions.com/api/v1` |
 | `SITE_URL` | Canonical apex website URL | `https://dailyjobs.bd` |
-| `GA_MEASUREMENT_ID` | (Optional) Google Analytics 4 ID | `G-XXXXXXXXXX` |
+| `GA_MEASUREMENT_ID` | (Optional) Only to use another GA4 ID; the site ID is the built-in default (`lib/site.ts`), `off` disables it | `G-XXXXXXXXXX` |
+| `API_SERVER_KEY` | Same value as `PUBLIC_API_SERVER_KEY` on Laravel (own rate limit, prevents 429 → 500) | secret |
+| `REVALIDATE_SECRET` | Same value as `PUBLIC_WEBSITE_REVALIDATE_SECRET` on Laravel (instant refresh) | secret |
 
 The verified public API host is the default when `API_BASE_URL` is unset. Keep the environment variable server-only; no admin or agent token is used by this site.
 
@@ -60,5 +62,5 @@ npm run start
 2. In the Vercel Project Settings under **Environment Variables**, configure:
    - `API_BASE_URL`: `https://jobs.kazitechsolutions.com/api/v1`.
    - `SITE_URL`: `https://dailyjobs.bd`.
-   - `GA_MEASUREMENT_ID`: (Optional) Your Google Analytics measurement ID.
+   - `GA_MEASUREMENT_ID`: (Optional) only to override the built-in Google Analytics ID.
 3. In Vercel Domain Settings, add `dailyjobs.bd` as the primary production domain and configure `www.dailyjobs.bd` to redirect to `dailyjobs.bd`.

@@ -1,6 +1,6 @@
 // File: app/old-jobs/page.tsx
 // পুরোনো (মেয়াদোত্তীর্ণ) বিজ্ঞপ্তির তালিকা — শুধু ওয়েবসাইটে। একবার প্রকাশিত চাকরি, শেষ তারিখ থেকে
-// অ্যাডমিন-নির্ধারিত দিন (ডিফল্ট ১৮০) পর্যন্ত; শেষ তারিখ নতুন আগে। প্রতিটি সারি একই পুরোনো URL-এ যায়।
+// অ্যাডমিন-নির্ধারিত দিন (ডিফল্ট ৩৬৫) পর্যন্ত; শেষ তারিখ নতুন আগে। প্রতিটি সারি একই পুরোনো URL-এ যায়।
 // ফিল্টার করা URL noindex ও সাইটম্যাপের বাইরে; মূল তালিকা ও তার পৃষ্ঠাগুলো index-যোগ্য।
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -16,7 +16,7 @@ import type { JobListItem } from '@/types/job';
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
-const PER_PAGE = 20;
+const PER_PAGE = 30;
 const BASE = '/old-jobs';
 
 function categoryParam(raw: string | string[] | undefined): string | undefined {
@@ -146,7 +146,7 @@ export default async function OldJobsPage({ searchParams }: { searchParams: Sear
       )}
 
       {rows.length > 0 && (
-        <Pagination currentPage={meta.current_page} lastPage={meta.last_page} hrefFor={(p) => hrefFor(p, category)} />
+        <Pagination currentPage={meta.current_page} lastPage={meta.last_page} hrefFor={(p) => hrefFor(p, category)} dense />
       )}
     </div>
   );

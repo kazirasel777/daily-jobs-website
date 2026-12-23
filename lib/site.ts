@@ -42,3 +42,16 @@ export function noticePath(notice: { slug?: string | null; id: number }): string
 export function isPreviewDeployment(): boolean {
   return process.env.VERCEL_ENV === 'preview';
 }
+
+/** এই ওয়েবসাইটের GA4 Measurement ID। গোপন নয়: প্রতিটি পাতার HTML-এ থাকে। */
+const DEFAULT_GA_ID = 'G-1PR46X7764';
+
+/**
+ * Analytics-এর ID। কোডেই ডিফল্ট আছে, যাতে বিল্ড বা সার্ভারে GA_MEASUREMENT_ID দিতে ভুলে গেলেও কোনো পাতা
+ * Analytics ছাড়া লাইভ না হয়। অন্য ID লাগলে env-এ দিন, বন্ধ রাখতে `off`। লোকাল dev ও preview-তে চলে না।
+ */
+export function getGaId(): string | null {
+  const configured = process.env.GA_MEASUREMENT_ID?.trim();
+  if (configured) return /^G-[A-Z0-9]+$/.test(configured) ? configured : null;
+  return process.env.NODE_ENV === 'production' && !isPreviewDeployment() ? DEFAULT_GA_ID : null;
+}

@@ -2,3 +2,25 @@
    Next.js-এ design-wrap-এর <main class="grow dj"> সমান করতে: .dj এখানে <main>-এর ভেতরের div,
    তাই ছোট পাতায় নিচের ফাঁকা অংশও একই রঙের থাকে। */
 #main:has(> .dj) { background: #f7f8f4; }
+
+/* চাকরি ও নোটিশের পাতার প্রস্তুতি-লিংক: প্রতিটি নিজের লাইনে */
+.detail-prep a { display: block; line-height: 1.6; }
+
+/* স্টাডি জোনের নিচের সার্ভার-রেন্ডার অংশ। পরীক্ষা বা ফলাফলের পর্দায় (ড্যাশবোর্ড নয়) দেখা যায় না। */
+#page.sz:not(:has(.sz-home)) + .study-guide { display: none; }
+.study-guide { padding-top: 0; }
+/* প্রশ্নপত্রের কার্ড নিজের জায়গার মাপে সাজে (question-bank.css-এর @container) */
+.study-guide-cards, .qb-more { container-type: inline-size; }
+.study-guide-how { padding: 20px 22px; }
+.study-guide-how h2 { font-size: 22px; margin: 0 0 8px; }
+.study-guide-how ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 14px 0 0; padding: 0; list-style: none; }
+.study-guide-how strong { display: block; color: var(--green); }
+.study-guide-samples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.study-guide-samples article { padding: 16px 18px; }
+.study-guide-samples h3 { font-size: 18px; line-height: 1.6; margin: 0 0 8px; }
+.study-guide-samples ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.study-guide-samples details { margin-top: 10px; }
+.study-guide-samples summary { cursor: pointer; color: var(--green); }
+@media (max-width: 760px) {
+  .study-guide-how ol, .study-guide-samples { grid-template-columns: minmax(0, 1fr); }
+}

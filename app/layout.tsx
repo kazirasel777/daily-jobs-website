@@ -16,7 +16,8 @@ import NavProgress from '@/components/NavProgress';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { getJobCategoriesSafe } from '@/lib/api';
-import { SITE, getSiteUrl, isPreviewDeployment } from '@/lib/site';
+import AnalyticsEvents from '@/components/AnalyticsEvents';
+import { SITE, getGaId, getSiteUrl, isPreviewDeployment } from '@/lib/site';
 
 const sans = Noto_Sans_Bengali({
   subsets: ['bengali', 'latin'],
@@ -52,7 +53,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const categories = await getJobCategoriesSafe();
-  const gaId = process.env.GA_MEASUREMENT_ID;
+  const gaId = getGaId();
 
   return (
     <html lang="bn" className={`${sans.variable} ${serif.variable} antialiased`}>
@@ -66,6 +67,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </main>
         <Footer categories={categories} />
         {gaId && <GoogleAnalytics gaId={gaId} />}
+        {gaId && <AnalyticsEvents />}
       </body>
     </html>
   );

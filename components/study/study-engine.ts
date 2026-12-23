@@ -5,6 +5,7 @@
 //   • লগইন শুধু Google দিয়ে (ডেমো লগইনের জায়গায়), ফলাফল লগইন-করা ব্যবহারকারীর নামে এই ব্রাউজারে থাকে
 //   • লাইভ পরীক্ষা (অ্যাডমিনে নির্ধারিত) একই পরীক্ষার পর্দায়, সার্ভারের সময় ও জমা দেওয়ার ব্যবস্থায়
 // ডিজাইন থেকে পার্থক্য শুধু লেখায়: "ডেমো" → Google লগইন, "নমুনা" → "অনুশীলন"।
+import { track } from '@/lib/analytics';
 import { toBnDigits as bn } from '@/lib/format';
 import { HOME_ICON_HTML, qbIconHtml, studyIconHtml } from '@/lib/redesign-icons';
 
@@ -823,6 +824,7 @@ export function mountStudy(deps: StudyDeps): () => void {
     quickTest = null;
     const started = Date.now();
     session = { name, minus, qs, i: 0, answers: [], flags: new Set(), started, end: minutes ? started + minutes * 60000 : null };
+    track('quiz_start', { item_name: name, question_count: qs.length, quiz_type: retry ? 'retry' : 'practice' });
     examScreen(name);
     renderQuestion();
     root.scrollIntoView({ block: 'start' });
@@ -877,6 +879,7 @@ export function mountStudy(deps: StudyDeps): () => void {
       name: session.name, ids: qs.map((q: PoolQuestion) => q.id), answers: qs.map((q: PoolQuestion, i: number) => answers[i] || null),
       minus: session.minus, result, at: Date.now(), elapsed,
     };
+    track('quiz_complete', { item_name: record.name, question_count: qs.length, score: result, quiz_type: 'practice' });
     attempts = [record, ...attempts].slice(0, 5);
     lastAttempt = retrySet(record);
     saveProgress();
@@ -956,6 +959,7 @@ export function mountStudy(deps: StudyDeps): () => void {
       qs: data.questions.map((q: any) => ({ ...q, stimulus: q.stimulus ? { body: q.stimulus } : null })),
       i: 0, answers: [], flags: new Set(), started, end: Number.isFinite(endsAt) ? endsAt + skew : started + exam.duration_minutes * 60000,
     };
+    track('quiz_start', { item_name: exam.name, question_count: session.qs.length, quiz_type: 'live' });
     examScreen(exam.name);
     renderQuestion();
     root.scrollIntoView({ block: 'start' });
@@ -972,6 +976,7 @@ export function mountStudy(deps: StudyDeps): () => void {
         <div class="sz-actions"><button class="sz-link" data-do="dashboard">${sym('back')}স্টাডি জোন</button></div></section>`);
       return;
     }
+    track('quiz_complete', { item_name: name, question_count: qs.length, quiz_type: 'live' });
     showLiveResult(live, name, timeout);
   }
   async function showLiveResult(id: number, name: string, timeout = false) {

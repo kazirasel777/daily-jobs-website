@@ -48,7 +48,7 @@ const getFrameworkCachedStudyData = unstable_cache(
       fetchCurrentAffairs: () => getCurrentAffairs({ per_page: 1 }),
     });
   },
-  ['dailyjobs-study-sitemap-framework-v3'],
+  ['dailyjobs-study-sitemap-framework-v4'],
   {
     revalidate: SITEMAP_REVALIDATE_SECONDS,
     tags: ['study-sitemap'],
@@ -83,7 +83,7 @@ const getCachedSitemap = unstable_cache(
   async (): Promise<SitemapPayload> => {
     return generateProductionSitemap();
   },
-  ['dailyjobs-sitemap-payload-v7'],
+  ['dailyjobs-sitemap-payload-v8'],
   {
     revalidate: SITEMAP_REVALIDATE_SECONDS,
     tags: ['sitemap'],

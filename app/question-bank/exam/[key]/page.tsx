@@ -55,5 +55,5 @@ export default async function ExamCategoryPage({ params }: { params: Params }) {
       },
     },
   ];
-  return <QbCatalogPage groups={data.groups} subjects={data.subjects} selectedKey={key} structured={structured} />;
+  return <QbCatalogPage groups={data.groups} subjects={data.subjects} selectedKey={key} title={`${data.title} প্রশ্নপত্র`} structured={structured} />;
 }

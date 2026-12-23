@@ -1,13 +1,13 @@
 // File: app/api/revalidate/route.ts
-// Laravel নোটিশ প্রকাশ/সংশোধন/অপ্রকাশ/ডিলিটের পর এখানে জানায় (X-Revalidate-Secret = REVALIDATE_SECRET)।
-// শুধু জানা ট্যাগ ও নোটিশের পথ মানা হয়; অন্য কিছু নয়। REVALIDATE_SECRET না থাকলে endpoint বন্ধ।
+// Laravel চাকরি বা নোটিশ প্রকাশ/সংশোধন/অপ্রকাশ/ডিলিটের পর এখানে জানায় (X-Revalidate-Secret = REVALIDATE_SECRET)।
+// শুধু জানা ট্যাগ আর চাকরি, বিভাগ ও নোটিশের পথ মানা হয়; অন্য কিছু নয়। REVALIDATE_SECRET না থাকলে endpoint বন্ধ।
 import { timingSafeEqual } from 'node:crypto';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 export const dynamic = 'force-dynamic';
 
-const TAG = /^(?:notices|notice-\d{1,10}|sitemap)$/;
-const PATH = /^\/(?:notices(?:\/[a-z0-9-]{1,120})?)?$/;
+const TAG = /^(?:notices|notice-\d{1,10}|jobs|job-\d{1,10}|sitemap)$/;
+const PATH = /^\/(?:notices(?:\/[a-z0-9-]{1,120})?|job\/[a-z0-9-]{1,191}|category\/[a-z0-9_-]{1,100})?$/;
 
 function sameSecret(given: string, expected: string): boolean {
   const a = Buffer.from(given);
