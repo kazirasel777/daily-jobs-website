@@ -186,6 +186,9 @@
 .qb details[open] summary svg:last-child{transform:rotate(180deg)}
 .qb .qb-sources summary{color:var(--soft)}
 .qb-explain div{white-space:pre-line;padding:14px 16px;line-height:1.75;background:#faf7eb;border-radius:9px;margin:7px 0}
+.qb-card .qb-note{margin:14px 0 0;padding:12px 16px;border-radius:9px;background:#faf3e3;line-height:1.7}
+.qb-note b{display:block;color:#8a5a12}
+.qb-note span{color:#6b6250}
 .qb-sources :is(a,p){display:flex;align-items:center;gap:10px;padding:8px 0;font-size:17px}
 .qb-sources a:hover{color:var(--green)}
 .qb-sources a svg{margin-left:auto}

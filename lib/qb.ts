@@ -105,6 +105,9 @@ export function paperLabel(p: Paper): { badge: string; phase?: string; title: st
 
 export const OPTION_LABELS: Record<string, string> = { a: 'ক', b: 'খ', c: 'গ', d: 'ঘ' };
 
+/** প্রশ্নপত্র পড়ার পাতায় মোট কটি প্রশ্ন দেখা যায় (উত্তরহীন প্রশ্নসহ; পরীক্ষায় শুধু question_count)। */
+export const readableCount = (p: { question_count: number; reading_only_count?: number }) => Number(p.question_count) + Number(p.reading_only_count ?? 0);
+
 export function availableSubjects(list: Subject[]): Subject[] {
   return list.filter((s) => s.question_count > 0);
 }

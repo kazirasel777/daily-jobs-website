@@ -9,11 +9,12 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Icon from '@/components/Icon';
+import ViewCounter from '@/components/ViewCounter';
 import HomeIcon from '@/components/home/HomeIcons';
 import NoticeCard, { NoticeStateChip } from '@/components/notices/NoticeCard';
 import { noticeFilterHref } from '@/components/notices/NoticeBoard';
 import { getNoticeDetail, getNotices } from '@/lib/api';
-import { formatDateBn, isHttpUrl } from '@/lib/format';
+import { formatDateBn, isHttpUrl, toBnNumber } from '@/lib/format';
 import {
   eventDateText,
   eventNoun,
@@ -129,7 +130,10 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
   const pdf = isHttpUrl(notice.pdf_url) ? notice.pdf_url : null;
   const scan = isHttpUrl(notice.image_url) ? notice.image_url : null;
   const action = isHttpUrl(notice.action_url) ? { url: notice.action_url, label: notice.action_label || 'অনলাইনে দেখুন' } : null;
-  const sourceLabel = notice.notice_link_type === 'notice' ? 'মূল নোটিশ দেখুন' : 'প্রতিষ্ঠানের নোটিশ পাতা দেখুন';
+  // লিংকটা পত্রিকার খবর হলে তাকে "প্রতিষ্ঠানের নোটিশ" বলা যাবে না
+  const fromNewspaper = notice.source_kind === 'newspaper';
+  const views = Number(notice.total_views ?? 0);
+  const sourceLabel = fromNewspaper ? 'পত্রিকার খবর দেখুন' : notice.notice_link_type === 'notice' ? 'মূল নোটিশ দেখুন' : 'প্রতিষ্ঠানের নোটিশ পাতা দেখুন';
   const steps = nextStepLines(notice);
   const isResult = notice.type === 'result';
   const noun = eventNoun(notice);
@@ -162,6 +166,7 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
   return (
     <article className={`detail-wrap wrap nx-detail nx-tone-${tone}`}>
       {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />}
+      <ViewCounter kind="notice" id={notice.id} />
 
       <div className="pt-1">
         <Breadcrumbs
@@ -260,6 +265,7 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
                   সর্বশেষ হালনাগাদ: <time dateTime={notice.updated_at}>{formatDateBn(notice.updated_at)}</time>
                 </span>
               )}
+              {views > 0 && <span>{toBnNumber(views)} বার দেখা হয়েছে</span>}
             </div>
           </header>
 
@@ -290,7 +296,7 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
           {(pdf || scan || sourceUrl) && (
             <section className="detail-section" id="original">
               <h2>
-                <span className="section-number">{num()}</span> মূল নোটিশ
+                <span className="section-number">{num()}</span> {fromNewspaper && !pdf && !scan ? 'খবরের উৎস' : 'মূল নোটিশ'}
               </h2>
               <p className="mt-2 text-sm text-muted">তারিখ, সময় ও শর্তের ক্ষেত্রে প্রতিষ্ঠানের মূল নোটিশই চূড়ান্ত।</p>
               <div className="nx-doc-actions">
@@ -348,7 +354,7 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
               )}
               {sourceUrl && (
                 <div>
-                  <dt>{notice.notice_link_type === 'notice' ? 'মূল নোটিশের লিংক' : 'প্রতিষ্ঠানের নোটিশ পাতা'}</dt>
+                  <dt>{fromNewspaper ? 'পত্রিকার খবর' : notice.notice_link_type === 'notice' ? 'মূল নোটিশের লিংক' : 'প্রতিষ্ঠানের নোটিশ পাতা'}</dt>
                   <dd>
                     <a href={sourceUrl} target="_blank" rel="noopener noreferrer nofollow">
                       {hostOf(sourceUrl)}
@@ -358,7 +364,7 @@ export default async function NoticeDetailPage({ params }: { params: Params }) {
               )}
             </dl>
             <p style={{ marginTop: '12px', fontSize: '12px', lineHeight: 1.7, color: 'var(--muted)' }}>
-              দৈনিক চাকরি কোনো সরকারি প্রতিষ্ঠানের প্রতিনিধিত্ব করে না। এই পাতার তথ্য প্রতিষ্ঠানের প্রকাশিত নোটিশ থেকে নেওয়া; পরীক্ষার আগে মূল নোটিশ মিলিয়ে নিন।
+              দৈনিক চাকরি কোনো সরকারি প্রতিষ্ঠানের প্রতিনিধিত্ব করে না। এই পাতার তথ্য {fromNewspaper ? 'পত্রিকায় প্রকাশিত খবর' : 'প্রতিষ্ঠানের প্রকাশিত নোটিশ'} থেকে নেওয়া; পরীক্ষার আগে মূল নোটিশ মিলিয়ে নিন।
             </p>
           </section>
         </div>

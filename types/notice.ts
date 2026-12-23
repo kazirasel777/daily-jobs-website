@@ -39,6 +39,8 @@ export interface PublicNotice {
   /** notice = এই নোটিশের নিজস্ব পেজ/PDF; career/null = প্রতিষ্ঠানের নোটিশ/নিয়োগ পাতা */
   notice_link_type?: 'notice' | 'career' | null;
   button_label?: string | null;
+  /** newspaper = লিংকটা পত্রিকার খবর, প্রতিষ্ঠানের পাতা নয়। পুরোনো API-তে নেই। */
+  source_kind?: 'newspaper' | 'official' | null;
   /** প্রবেশপত্র ডাউনলোড / ফলাফল দেখার অফিসিয়াল লিংক */
   action_url?: string | null;
   action_label?: string | null;
@@ -49,6 +51,10 @@ export interface PublicNotice {
   feature_image?: NoticeFeatureImage | null;
   published_at: string | null;
   updated_at?: string | null;
+  /** ভিউ: অ্যাপ + ওয়েব (পুরোনো API-তে নেই) */
+  mobile_views?: number;
+  web_views?: number;
+  total_views?: number;
 }
 
 /** /api/v1/sitemap/notices */

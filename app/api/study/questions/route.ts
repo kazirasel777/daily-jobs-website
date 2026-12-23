@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
     const res = await getStudyQuestions({
       collection: collection || undefined,
       subject: subject || undefined,
+      reading_only: sp.get('include') === 'reading_only',
       topic_id: topic ? Number(topic) : undefined,
       page: Number.isFinite(page) ? page : 1,
       per_page: Number.isFinite(perPage) ? Math.min(50, Math.max(1, perPage)) : 20,

@@ -68,7 +68,7 @@ export default function QbClient() {
           const badge = pending.shift()!;
           const slug = badge.dataset.countFor!;
           try {
-            const r = await fetch(`/api/study/questions?collection=${encodeURIComponent(set)}&subject=${encodeURIComponent(slug)}&per_page=1`);
+            const r = await fetch(`/api/study/questions?collection=${encodeURIComponent(set)}&subject=${encodeURIComponent(slug)}&per_page=1&include=reading_only`);
             const json = r.ok ? await r.json() : null;
             const n = Number(json?.meta?.total);
             if (!Number.isFinite(n)) badge.textContent = '—';

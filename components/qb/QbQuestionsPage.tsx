@@ -8,7 +8,7 @@ import { QbCategories, QbIntro, QuestionCardView, examHref, questionLabel, setHr
 import { QbIco } from '@/components/redesign/Ico';
 import { toBnDigits, toBnNumber } from '@/lib/format';
 import { jsonLd } from '@/lib/seo';
-import { paperCategory, type Paper, type PaperGroup } from '@/lib/qb';
+import { paperCategory, readableCount, type Paper, type PaperGroup } from '@/lib/qb';
 import type { PaginatedResponse, Question, Subject } from '@/types/job';
 
 export const QB_PAGE_SIZE = 20;
@@ -55,7 +55,7 @@ export default function QbQuestionsPage({ paper, groups, subjects, subject, topi
   const lastPage = Math.max(1, Math.ceil(total / size));
 
   // subjectLinks()
-  const paperSize = subject ? paper?.question_count : total;
+  const paperSize = subject && paper ? readableCount(paper) : total;
   const subjectRows = subjects.map((s) => {
     const active = s.slug === subject?.slug;
     const amount = !set ? s.question_count : active && !topic ? total : undefined;

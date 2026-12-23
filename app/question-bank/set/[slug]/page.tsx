@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import QbQuestionsPage, { QB_PAGE_SIZE } from '@/components/qb/QbQuestionsPage';
 import { getStudyCollections, getStudyQuestions } from '@/lib/api';
 import { parsePage, toBnDigits, toBnNumber } from '@/lib/format';
-import { paperCategory, type Paper } from '@/lib/qb';
+import { paperCategory, readableCount, type Paper } from '@/lib/qb';
 import { getQbCatalog } from '@/lib/qb-data';
 import { breadcrumbSchema, pageMetadata } from '@/lib/seo';
 import { absoluteUrl, pagedPath } from '@/lib/site';
@@ -30,7 +30,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   const filtered = typeof sp.subject === 'string' || typeof sp.topic === 'string';
   return pageMetadata({
     title: `${set.name}: প্রশ্ন ও সমাধান${page > 1 ? ` — পৃষ্ঠা ${toBnDigits(page)}` : ''}`,
-    description: `${set.name}-এর ${toBnNumber(set.question_count)}টি প্রশ্ন — সঠিক উত্তর ও ব্যাখ্যাসহ। বিষয় অনুযায়ী ছেঁকে পড়ুন বা স্টাডি জোনে পরীক্ষা দিন।`,
+    description: `${set.name}-এর ${toBnNumber(readableCount(set))}টি প্রশ্ন — সঠিক উত্তর ও ব্যাখ্যাসহ। বিষয় অনুযায়ী ছেঁকে পড়ুন বা স্টাডি জোনে পরীক্ষা দিন।`,
     path: pagedPath(`/question-bank/set/${set.slug}`, page),
     index: !filtered && set.question_count >= MIN_INDEXABLE_QUESTIONS,
   });
@@ -47,7 +47,7 @@ export default async function SetPage({ params, searchParams }: { params: Params
   if (!set) notFound();
   const { groups, subjects } = await getQbCatalog();
   const subject = subjects.find((s) => s.slug === subjectSlug);
-  const result = await getStudyQuestions({ collection: set.slug, subject: subject?.slug, topic_id: topic, page, per_page: QB_PAGE_SIZE });
+  const result = await getStudyQuestions({ collection: set.slug, subject: subject?.slug, topic_id: topic, page, per_page: QB_PAGE_SIZE, reading_only: true });
   if (page > 1 && page > result.meta.last_page) notFound();
 
   const group = groups.find((g) => g.key === paperCategory(set));

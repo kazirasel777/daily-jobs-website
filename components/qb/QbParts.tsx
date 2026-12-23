@@ -5,7 +5,7 @@ import { Fragment } from 'react';
 import Link from 'next/link';
 import { Chevron, QbIco } from '@/components/redesign/Ico';
 import { stripHtml, toBnDigits, toBnNumber } from '@/lib/format';
-import { OPTION_LABELS, paperCategory, paperHue, paperLabel, type Paper, type PaperGroup } from '@/lib/qb';
+import { OPTION_LABELS, paperCategory, paperHue, paperLabel, readableCount, type Paper, type PaperGroup } from '@/lib/qb';
 import type { Question } from '@/types/job';
 
 export function BookArt() {
@@ -163,7 +163,7 @@ export function PaperCards({ list }: { list: Paper[] }) {
               {phase && <span>{phase}</span>}
             </div>
             <h3>{title}</h3>
-            <p>{toBnNumber(p.question_count)}টি প্রশ্ন</p>
+            <p>{toBnNumber(readableCount(p))}টি প্রশ্ন</p>
             <QbIco k="arrow" />
           </Link>
         );
@@ -248,7 +248,7 @@ export function QuestionCardView({ q, id, no, info, currentSet }: { q: Question;
         {Object.entries(OPTION_LABELS).map(([k, label]) => {
           const text = q.options?.[k as keyof Question['options']];
           if (!text) return null;
-          const correct = q.correct_option === k;
+          const correct = q.scored !== false && q.correct_option === k;
           return (
             <div key={k} className={`qb-option${correct ? ' right' : ''}`}>
               <b>{label}</b>
@@ -263,6 +263,12 @@ export function QuestionCardView({ q, id, no, info, currentSet }: { q: Question;
           );
         })}
       </div>
+      {q.scored === false && (
+        <p className="qb-note">
+          <b>{q.answer_note || 'কোনো সঠিক অপশন নেই'}</b>
+          <span>প্রশ্নটি শুধু পড়ার জন্য রাখা হয়েছে, পরীক্ষা ও স্কোরে ধরা হয় না।</span>
+        </p>
+      )}
       <div className="qb-foot">
         {q.explanation && (
           <details className="qb-explain">

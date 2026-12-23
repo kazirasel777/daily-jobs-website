@@ -27,12 +27,12 @@ function getOrCreateInstallationId(): string {
   }
 }
 
-export default function ViewCounter({ jobId }: { jobId: number | string }) {
+export default function ViewCounter({ id, kind = 'job' }: { id: number | string; kind?: 'job' | 'notice' }) {
   useEffect(() => {
-    if (!jobId) return;
+    if (!id) return;
 
-    // Check if we already recorded a view for this job in the current browser session
-    const viewedKey = `dj_viewed_job_${jobId}`;
+    // Check if we already recorded a view for this page in the current browser session
+    const viewedKey = `dj_viewed_${kind}_${id}`;
     try {
       if (window.sessionStorage.getItem(viewedKey)) {
         return;
@@ -44,7 +44,7 @@ export default function ViewCounter({ jobId }: { jobId: number | string }) {
     const installationId = getOrCreateInstallationId();
 
     // Call same-origin route handler
-    fetch(`/api/jobs/${jobId}/view`, {
+    fetch(`/api/${kind}s/${id}/view`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -68,7 +68,7 @@ export default function ViewCounter({ jobId }: { jobId: number | string }) {
           console.debug('[View Counter]:', err);
         }
       });
-  }, [jobId]);
+  }, [id, kind]);
 
   return null;
 }

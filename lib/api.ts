@@ -394,6 +394,8 @@ export interface GetQuestionsParams {
   topic_id?: number;
   page?: number;
   per_page?: number;
+  /** প্রশ্নপত্র পড়ার পাতাতেই শুধু: অনুমোদিত উত্তরহীন প্রশ্নও (scored: false) আসে। স্টাডি জোন/পরীক্ষায় দেবেন না। */
+  reading_only?: boolean;
 }
 
 export async function getStudyQuestions(params: GetQuestionsParams = {}): Promise<PaginatedResponse<Question>> {
@@ -402,6 +404,7 @@ export async function getStudyQuestions(params: GetQuestionsParams = {}): Promis
   if (params.collection) query.set('collection', params.collection);
   if (params.subject) query.set('subject', params.subject);
   if (params.topic_id) query.set('topic_id', params.topic_id.toString());
+  if (params.reading_only && params.collection) query.set('include', 'reading_only');
   const page = clampPage(params.page);
   const perPage = clampPerPage(params.per_page);
   query.set('page', page.toString());

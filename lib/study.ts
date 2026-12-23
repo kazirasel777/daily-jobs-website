@@ -25,7 +25,7 @@ export function quizSchema(input: {
   name: string;
   url: string;
   about?: string;
-  questions: { question_text: string; options: Record<string, string>; correct_option?: string; explanation?: string | null }[];
+  questions: { question_text: string; options: Record<string, string>; correct_option?: string | null; explanation?: string | null }[];
 }) {
   const parts = input.questions
     .filter((q) => q.correct_option && q.options?.[q.correct_option])

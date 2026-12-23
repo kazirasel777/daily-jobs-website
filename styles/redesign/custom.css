@@ -194,6 +194,7 @@
   color: var(--home-green);
 }
 .nb-exam { gap: 6px; }
+.nb-views { color: var(--nb-soft); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 
 /* ডান পাশে চারটি মূল বিভাগ ও পরীক্ষার ক্যালেন্ডার। */
 .nb-select { display: none; }

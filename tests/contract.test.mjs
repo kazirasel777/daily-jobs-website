@@ -1,6 +1,7 @@
 // File: tests/contract.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 // Helper simulating URL query builder logic in lib/api.ts
 function buildJobsQuery(params) {
@@ -782,4 +783,15 @@ test('Sitemap: notice type pages appear only when that type has notices; subject
   assert.ok(all.includes('/question-bank/subject/bangla?page=3'));
   assert.ok(!all.includes('/question-bank/subject/bangla?page=4'), '45 questions / 20 per page = 3 pages');
   assert.ok(all.includes('/question-bank/exam/other'), 'admin category govt-other maps to the website group "other"');
+});
+
+test('Views and answerless questions: notices use the shared recorder, and only the paper reading page asks for them', () => {
+  const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  assert.match(read('app/api/notices/[id]/view/route.ts'), /recordView\('notices'/);
+  assert.match(read('app/api/jobs/[id]/view/route.ts'), /recordView\('jobs'/);
+  assert.match(read('lib/record-view.ts'), /platform: 'web'/);
+  assert.match(read('app/question-bank/set/[slug]/page.tsx'), /reading_only: true/);
+  // স্টাডি জোন/পরীক্ষার প্রশ্নভান্ডারে উত্তরহীন প্রশ্ন যায় না
+  assert.doesNotMatch(read('lib/study-pool.ts'), /reading_only/);
+  assert.match(read('lib/study-pool.ts'), /!q\.correct_option\) continue/);
 });

@@ -171,6 +171,7 @@ function NoticeRow({ n }: { n: PublicNotice }) {
   const isNew = formatDateBn(n.published_at || date) === formatDateBn(dhakaDateString(new Date()));
   const exam = n.type !== 'result' && !inactive(n) && n.event_date;
   const src = imageUrl(n.feature_image?.url) || imageUrl(n.image_url);
+  const views = Number(n.total_views ?? 0);
   const kindKey = n.type === 'result' ? 'result' : n.kind ?? 'general';
   return (
     <li>
@@ -197,6 +198,12 @@ function NoticeRow({ n }: { n: PublicNotice }) {
         <div className="nb-bottom">
           {date && <time dateTime={date}>প্রকাশ {formatDateBn(date)}</time>}
           <span className="nb-end">
+            {views > 0 && (
+              <span className="nb-views" aria-label={`${toBnNumber(views)} বার দেখা হয়েছে`}>
+                <Ico k="eye" />
+                {toBnNumber(views)}
+              </span>
+            )}
             {exam && (
               <span className="nb-exam">
                 <Ico k="calendar" />

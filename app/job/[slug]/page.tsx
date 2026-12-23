@@ -133,7 +133,7 @@ export default async function JobDetailPage({ params }: { params: Params }) {
     <article className="detail-wrap wrap">
       {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema(crumbs)) }} />
-      {!expired && <ViewCounter jobId={job.id} />}
+      {!expired && <ViewCounter id={job.id} />}
 
       <nav className="detail-breadcrumb" aria-label="অবস্থান">
         <Link href="/">প্রথম পাতা</Link>

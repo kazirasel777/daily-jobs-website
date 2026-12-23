@@ -151,6 +151,8 @@ export interface QuestionCollection {
   type: string;
   job_post_id: number | null;
   question_count: number;
+  /** শুধু পড়ার পাতায় বাড়তি যে কটি প্রশ্ন (উত্তর নেই, স্কোরে নয়); question_count-এ ধরা নেই। */
+  reading_only_count?: number;
 }
 
 export interface StimulusImage {
@@ -181,10 +183,14 @@ export interface Question {
     d: string;
   };
   stimulus: QuestionStimulus | null;
-  correct_option?: string;
+  correct_option?: string | null;
   explanation?: string | null;
   /** মূল প্রশ্নপত্রের প্রশ্ন নম্বর (প্রস্তাবিত API ঘর; পুরোনো API-তে নেই)। */
   paper_question_no?: number | null;
+  /** false = সঠিক উত্তর নেই, শুধু পড়ার জন্য (include=reading_only দিলে আসে)। */
+  scored?: boolean;
+  /** সঠিক উত্তর না থাকার কারণ */
+  answer_note?: string | null;
 }
 
 export interface CurrentAffair {
